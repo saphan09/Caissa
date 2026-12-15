@@ -1,0 +1,10 @@
+CAISSA Premium Chess
+Copyright (C) 2026
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version. See https://www.gnu.org/licenses/gpl-3.0.html
+
+Bundled third-party components: Stockfish (GPL-3.0, see public/engine/COPYING.txt),
+Chessground (GPL-3.0), chess.js (BSD-2-Clause), React (MIT), idb-keyval (Apache-2.0),
+fonts via @fontsource (SIL OFL 1.1).

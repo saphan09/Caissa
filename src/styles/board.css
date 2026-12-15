@@ -1,0 +1,59 @@
+/* Board themes (images cut from the user's design references) + chessground highlights */
+.cg-wrap cg-board { background-size: 100% 100%; border-radius: 4px; }
+.board-wood .cg-wrap cg-board { background-image: url('/assets/boards/wood.jpg'); }
+.board-marble .cg-wrap cg-board { background-image: url('/assets/boards/marble.jpg'); }
+.board-midnight .cg-wrap cg-board { background-image: url('/assets/boards/midnight.jpg'); }
+.board-lightwood .cg-wrap cg-board { background-image: url('/assets/boards/lightwood.jpg'); }
+.board-minimal .cg-wrap cg-board { background-image: url('/assets/boards/minimal.jpg'); }
+.board-tournament .cg-wrap cg-board {
+  background-color: #769656;
+  background-image: conic-gradient(#eeeed2 25%, #769656 0 50%, #eeeed2 0 75%, #769656 0);
+  background-size: 25% 25%;
+}
+.board-neon .cg-wrap cg-board {
+  background-color: #0b0420;
+  background-image: conic-gradient(#251255 25%, #0b0420 0 50%, #251255 0 75%, #0b0420 0);
+  background-size: 25% 25%;
+  box-shadow: inset 0 0 40px rgba(34, 211, 238, 0.25);
+}
+
+cg-board square.last-move { background-color: rgba(212, 175, 55, 0.38); }
+cg-board square.selected { background-color: rgba(56, 189, 248, 0.45); }
+cg-board square.move-dest { background: radial-gradient(rgba(20, 30, 20, 0.45) 19%, transparent 20%); pointer-events: auto; }
+cg-board square.move-dest:hover { background: rgba(56, 189, 248, 0.3); }
+cg-board square.oc.move-dest { background: radial-gradient(transparent 0%, transparent 79%, rgba(20, 30, 20, 0.4) 80%); }
+cg-board square.oc.move-dest:hover { background: rgba(56, 189, 248, 0.3); }
+cg-board square.premove-dest { background: radial-gradient(rgba(20, 30, 80, 0.4) 19%, transparent 20%); }
+cg-board square.current-premove { background-color: rgba(20, 30, 85, 0.4); }
+cg-board square.check { background: radial-gradient(ellipse at center, rgba(255, 0, 0, 1) 0%, rgba(231, 0, 0, 1) 25%, rgba(169, 0, 0, 0) 89%, rgba(158, 0, 0, 0) 100%); }
+cg-board square.hint-good { background-color: rgba(34, 197, 94, 0.45); }
+cg-board square.hint-bad { background-color: rgba(239, 68, 68, 0.45); }
+cg-board square.hint-from { background-color: rgba(56, 189, 248, 0.4); }
+
+.cg-wrap piece { will-change: transform; }
+.cg-wrap piece.dragging { cursor: grabbing; z-index: 11; }
+.cg-wrap piece.ghost { opacity: 0.3; }
+.cg-wrap piece.fading { opacity: 0.5; }
+
+/* coordinates */
+/* lowercase file letters */
+.cg-wrap coords.files { text-transform: none; }
+.cg-wrap coords { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: clamp(8px, 1.4vw, 11px); opacity: 0.85; }
+.cg-wrap coords coord { color: rgba(255, 255, 255, 0.85); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.board-lightwood .cg-wrap coords coord, .board-minimal .cg-wrap coords coord, .board-tournament .cg-wrap coords coord { color: rgba(20, 20, 20, 0.75); text-shadow: none; }
+.coords-outside .cg-wrap coords.ranks { left: -16px; }
+.coords-outside .cg-wrap coords.files { bottom: -18px; left: 0; text-align: center; }
+.coords-outside .cg-wrap coords.files coord { text-align: center; }
+.coords-outside .cg-wrap coords coord { color: var(--text-2); text-shadow: none; }
+.coords-outside .board-frame { padding: 20px 10px 22px 22px; }
+
+/* Photo piece sets: sprites are pre-scaled like chess.com (king ~97% of the square,
+   pawn ~70%, standing on the lower edge, centred). Fill the square, no stretching. */
+.board-shell[class*="pieces-"] .cg-wrap piece { background-size: 100% 100%; background-position: center; }
+/* optional subtle contact shadow (Design → "Leichter Schatten"), off by default */
+.pieces-3d .cg-wrap piece { filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, 0.35)); }
+.pieces-3d .cg-wrap piece.dragging { filter: drop-shadow(0 10px 6px rgba(0, 0, 0, 0.35)); }
+.pieces-cyber .cg-wrap piece.white { filter: drop-shadow(0 0 4px #22d3ee) drop-shadow(0 0 1px #22d3ee) hue-rotate(160deg) saturate(2); }
+.pieces-cyber .cg-wrap piece.black { filter: drop-shadow(0 0 4px #f0abfc) drop-shadow(0 0 1px #f0abfc) invert(0.1); }
+
+/* arrows/circles brushes colour override is via chessground config */

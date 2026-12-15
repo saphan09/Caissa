@@ -1,0 +1,391 @@
+// Opening courses: Damengambit, Londoner System, Englisch (White) and Königsindisch (Black)
+
+export const qgd = {
+  id: 'qgd',
+  name: 'Damengambit',
+  eco: 'D06–D69',
+  side: 'w',
+  category: 'd4',
+  level: 'Fortgeschritten',
+  lessons: 9,
+  tagline: 'Druck auf d5 mit dem c-Bauern – positionelles Schach auf höchstem Niveau.',
+  intro: {
+    text: [
+      'Das Damengambit (1.d4 d5 2.c4) ist kein echtes Gambit: Nimmt Schwarz auf c4, gewinnt Weiß den Bauern meist bequem zurück. Die Idee ist, den schwarzen Zentrumsbauern d5 abzulenken und selbst mit e4 das Zentrum zu dominieren.',
+      'Nach 2...e6 (Abgelehntes Damengambit) entsteht eine klassische Struktur: Weiß hat mehr Raum und spielt am Damenflügel (Minoritätsangriff), Schwarz steht solide und sucht Befreiung mit ...c5 oder ...e5.',
+    ],
+    ideas: ['c4 greift d5 an und öffnet die c-Linie', 'Fesselung Lg5 gegen den Springer f6', 'Minoritätsangriff b4–b5 in der Abtauschvariante', 'Zentrumsvorstoß e4 als Ziel'],
+    arrows: [['c4', 'd5'], ['d4', 'e5']],
+  },
+  main: {
+    name: 'Abgelehntes Damengambit – Orthodoxe Verteidigung',
+    moves: [
+      ['d4', 'Weiß besetzt das Zentrum; d4 ist bereits durch die Dame gedeckt.'],
+      ['d5', ''],
+      ['c4', 'Das Damengambit: Angriff auf d5 mit einem Flügelbauern.'],
+      ['e6', 'Schwarz lehnt ab und stützt d5.'],
+      ['Nc3', 'Mehr Druck auf d5.'],
+      ['Nf6', ''],
+      ['Bg5', 'Fesselung: Der Springer f6 kann d5 nicht mehr voll verteidigen.'],
+      ['Be7', 'Schwarz hebt die Fesselung auf.'],
+      ['e3', 'Öffnet den Läufer f1 und stützt d4.'],
+      ['O-O', ''],
+      ['Nf3', ''],
+      ['Nbd7', ''],
+      ['Rc1', 'Der Turm auf die c-Linie – sie wird sich bald öffnen.'],
+      ['c6', 'Schwarz stärkt d5.'],
+      ['Bd3', 'Weiß wartet, bis Schwarz auf c4 schlägt – dann ist das Tempo gewonnen.'],
+      ['dxc4', 'Schwarz schlägt jetzt, da der Läufer bereits gezogen hat.'],
+      ['Bxc4', ''],
+      ['Nd5', 'Capablancas Befreiungsmanöver: Figurentausch schafft Raum.'],
+      ['Bxe7', ''],
+      ['Qxe7', ''],
+      ['O-O', ''],
+      ['Nxc3', ''],
+      ['Rxc3', ''],
+      ['e5', 'Der Befreiungsschlag im Zentrum – Schwarz öffnet den Läufer c8.'],
+    ],
+  },
+  development: {
+    text: 'Weiß entwickelt Sc3, Lg5, e3, Sf3 und Ld3 – in dieser Reihenfolge, um Druck auf d5 aufrechtzuerhalten. Der Turm kommt früh nach c1, weil sich die c-Linie öffnet. Die Dame steht oft auf c2.',
+    ply: 15,
+    arrows: [['g1', 'f3'], ['f1', 'd3'], ['a1', 'c1'], ['d1', 'c2']],
+    pieces: [
+      ['Sc3', 'zweiter Angreifer gegen d5.'],
+      ['Lg5', 'fesselt Sf6 – den wichtigsten Verteidiger von d5.'],
+      ['Tc1', 'auf die künftige offene c-Linie.'],
+      ['Ld3', 'wartet, bis ...dxc4 kommt, und schlägt dann mit Tempo zurück.'],
+    ],
+  },
+  plans: [
+    { title: 'Minoritätsangriff', text: 'In der Abtauschvariante greift Weiß mit zwei Bauern (a/b) die drei schwarzen Bauern (a/b/c) an: b4–b5xc6 erzeugt eine Schwäche auf c6 oder d5.', line: 'exchange', ply: 20, arrows: [['b2', 'b4'], ['b4', 'b5']] },
+    { title: 'Zentrumsvorstoß e4', text: 'Kann Weiß e4 durchsetzen, beherrscht er das Zentrum. Dazu dienen Dc2, Ld3 und Te1.', ply: 15, arrows: [['e3', 'e4']] },
+    { title: 'Druck auf der c-Linie', text: 'Nach dem Tausch auf c4 nutzt der Turm c1 die halboffene Linie gegen c6/c7.', ply: 24, arrows: [['c3', 'c6']] },
+  ],
+  mistakes: [
+    {
+      title: 'Die Elefantenfalle',
+      text: 'Ein Klassiker: Nach 4...Sbd7 scheint d5 zu hängen. Doch 5.cxd5 exd5 6.Sxd5?? verliert eine Figur: 6...Sxd5! 7.Lxd8 Lb4+! 8.Dd2 Lxd2+ 9.Kxd2 Kxd8 – Schwarz hat eine Leichtfigur mehr. Der Springer d7 deckt den Springer f6 nicht mehr – die Fesselung ist nur scheinbar.',
+      moves: [['d4', ''], ['d5', ''], ['c4', ''], ['e6', ''], ['Nc3', ''], ['Nf6', ''], ['Bg5', ''], ['Nbd7', 'Ein geschickter Köder.'], ['cxd5', ''], ['exd5', ''], ['Nxd5', 'Der Fehler! Weiß glaubt an die Fesselung.'], ['Nxd5', 'Schwarz opfert die Dame …'], ['Bxd8', ''], ['Bb4+', '… und holt sie mit Schach zurück.'], ['Qd2', ''], ['Bxd2+', ''], ['Kxd2', ''], ['Kxd8', 'Schwarz hat eine Figur mehr.']],
+    },
+    {
+      title: 'Den Gambitbauern halten wollen',
+      text: 'Im Angenommenen Damengambit versucht Schwarz manchmal, den Mehrbauern mit ...b5 zu halten. Nach 3...b5? 4.a4 c6 5.axb5 cxb5 6.Df3! greift die Dame den Turm a8 an – Schwarz verliert Material.',
+      moves: [['d4', ''], ['d5', ''], ['c4', ''], ['dxc4', ''], ['e3', ''], ['b5', 'Falsch! Den Bauern zu halten kostet zu viel.'], ['a4', 'Weiß greift die Bauernkette an.'], ['c6', ''], ['axb5', ''], ['cxb5', ''], ['Qf3', 'Die lange Diagonale! Der Turm a8 hängt.']],
+    },
+  ],
+  variations: [
+    {
+      id: 'qga', name: 'Angenommenes Damengambit',
+      moves: [['d4', ''], ['d5', ''], ['c4', ''], ['dxc4', 'Schwarz nimmt das Gambit an.'], ['Nf3', 'Verhindert ...e5.'], ['Nf6', ''], ['e3', 'Weiß wird den Bauern mit dem Läufer zurückgewinnen.'], ['e6', ''], ['Bxc4', ''], ['c5', 'Schwarz greift sofort das Zentrum an.'], ['O-O', ''], ['a6', ''], ['dxc5', ''], ['Qxd1', ''], ['Rxd1', ''], ['Bxc5', 'Ausgeglichenes Endspiel.']],
+    },
+    {
+      id: 'slav', name: 'Slawische Verteidigung',
+      moves: [['d4', ''], ['d5', ''], ['c4', ''], ['c6', 'Die Slawische: stützt d5 ohne den Läufer c8 einzusperren.'], ['Nf3', ''], ['Nf6', ''], ['Nc3', ''], ['dxc4', ''], ['a4', 'Verhindert ...b5.'], ['Bf5', ''], ['e3', ''], ['e6', ''], ['Bxc4', ''], ['Bb4', ''], ['O-O', ''], ['O-O', '']],
+    },
+    {
+      id: 'exchange', name: 'Abtauschvariante',
+      moves: [['d4', ''], ['d5', ''], ['c4', ''], ['e6', ''], ['Nc3', ''], ['Nf6', ''], ['cxd5', 'Weiß legt die Struktur fest.'], ['exd5', ''], ['Bg5', ''], ['Be7', ''], ['e3', ''], ['c6', ''], ['Bd3', ''], ['Nbd7', ''], ['Qc2', ''], ['O-O', ''], ['Nf3', ''], ['Re8', ''], ['O-O', ''], ['Nf8', 'Klassische Carlsbader Struktur – bereit für den Minoritätsangriff.']],
+    },
+  ],
+  middlegame: [
+    { title: 'Nach Capablancas Befreiung', line: 'main', ply: 24, text: 'Schwarz hat sich mit ...e5 befreit. Weiß hat etwas mehr Raum und die c-Linie; Schwarz aktiviert den Läufer c8 über g4 oder f5.', arrows: [['c8', 'g4'], ['c3', 'c6']] },
+    { title: 'Carlsbader Struktur', line: 'exchange', ply: 20, text: 'Die typische Abtausch-Struktur: Weiß spielt den Minoritätsangriff (Tab1, b4–b5), Schwarz sucht Gegenspiel am Königsflügel (...Se4, ...Sg6, ...f5).', arrows: [['b2', 'b4'], ['f6', 'e4']] },
+  ],
+  quiz: [
+    { q: 'Warum ist das Damengambit kein „echtes“ Gambit?', options: ['Weiß gewinnt den Bauern meist zurück', 'Weiß opfert keinen Bauern', 'Schwarz darf nicht schlagen', 'Es ist ein Remisweg'], answer: 0, why: 'Nach ...dxc4 holt Weiß den Bauern mit e3 und Lxc4 zurück.' },
+    { q: 'Was ist die Elefantenfalle?', options: ['Sxd5?? scheitert an Sxd5 und Lb4+', 'Ein Damenfang am Damenflügel', 'Ein ersticktes Matt', 'Ein Läuferopfer auf h7'], answer: 0, why: 'Die Fesselung Lg5 ist nur scheinbar.' },
+    { q: 'Was ist der Minoritätsangriff?', options: ['Zwei Bauern greifen drei an, um Schwächen zu erzeugen', 'Ein Königsangriff mit Bauern', 'Ein Figurenopfer', 'Ein Endspielplan mit König'], answer: 0, why: 'b4–b5 gegen a7/b7/c6 erzeugt einen Schwachpunkt.' },
+    { q: 'Warum spielt Weiß Ld3 erst, wenn ...dxc4 noch nicht geschehen ist?', options: ['Er wartet, damit Schwarz zuerst ein Tempo mit dem Abtausch verliert', 'Weil d3 das beste Feld ist', 'Um e4 zu verhindern', 'Für den Königsangriff'], answer: 0, why: 'Der Tempokampf: Wer zuerst nachgibt, verliert ein Tempo.' },
+  ],
+};
+
+export const london = {
+  id: 'london',
+  name: 'Londoner System',
+  eco: 'D02 / A46',
+  side: 'w',
+  category: 'd4',
+  level: 'Grundlagen',
+  lessons: 9,
+  tagline: 'Ein Aufbau gegen (fast) alles: Lf4, e3, c3 – einfach zu lernen, gefährlich am Königsflügel.',
+  intro: {
+    text: [
+      'Das Londoner System ist ein Eröffnungs-Aufbau: Weiß spielt d4, Lf4, e3, Sf3, c3, Ld3 und Sbd2 – weitgehend unabhängig davon, was Schwarz tut. Dadurch braucht man wenig Theorie und kann sich auf Pläne konzentrieren.',
+      'Weiß errichtet eine solide Pyramide c3–d4–e3 und bringt den Läufer c1 vor die Kette. Typisch ist der Angriff mit Se5, f4 und Df3/Dh5 gegen die kurze Rochade.',
+    ],
+    ideas: ['Läufer f4 vor der Bauernkette entwickeln', 'Pyramide c3–d4–e3', 'Springer auf e5 als Angriffsvorposten', 'Königsangriff mit f4, Tf3–h3 oder g4'],
+    arrows: [['f4', 'b8'], ['f3', 'e5']],
+  },
+  main: {
+    name: 'Londoner Hauptsystem',
+    moves: [
+      ['d4', ''],
+      ['d5', ''],
+      ['Bf4', 'Der Londoner Läufer: Er kommt vor die Kette, bevor e3 ihn einsperrt.'],
+      ['Nf6', ''],
+      ['e3', 'Stützt d4 und öffnet den Läufer f1.'],
+      ['e6', ''],
+      ['Nf3', ''],
+      ['c5', 'Schwarz greift die Pyramide an.'],
+      ['c3', 'Die Pyramide c3–d4–e3 ist fertig.'],
+      ['Nc6', ''],
+      ['Nbd2', 'Der Springer deckt e4 und f3; c3 bleibt frei für die Pyramide.'],
+      ['Bd6', 'Schwarz bietet den Tausch des starken Läufers an.'],
+      ['Bg3', 'Weiß weicht aus und behält den Läufer.'],
+      ['O-O', ''],
+      ['Bd3', 'Der Läufer zielt auf h7.'],
+      ['b6', ''],
+      ['Ne5', 'Der Springer auf dem Vorposten e5 – Herz des Londoner Angriffs.'],
+      ['Bb7', ''],
+      ['f4', 'Der Stonewall-Aufbau: e5 ist fest verankert.'],
+      ['Ne7', 'Schwarz bringt einen Verteidiger nach f5 oder g6.'],
+      ['O-O', 'Weiß bereitet Tf3–h3 oder Df3 vor.'],
+    ],
+  },
+  development: {
+    text: 'Die Reihenfolge ist wichtig: d4, Lf4 (vor e3!), e3, Sf3, c3, Sbd2, Ld3, 0-0. Gegen ...Ld6 weicht der Läufer nach g3 aus. Der Springer b1 geht nach d2, damit c3 frei bleibt.',
+    ply: 21,
+    arrows: [['c1', 'f4'], ['b1', 'd2'], ['f1', 'd3'], ['f3', 'e5']],
+    pieces: [
+      ['Lf4', 'zuerst – sonst sperrt e3 ihn ein.'],
+      ['c3 + e3', 'die stabile Pyramide.'],
+      ['Sbd2', 'deckt e4 und ermöglicht Se5 mit Rückendeckung.'],
+      ['Ld3', 'zielt auf h7 – wichtig für den Angriff.'],
+    ],
+  },
+  plans: [
+    { title: 'Angriff mit Se5 und f4', text: 'Der Springer e5 wird durch f4 gestützt. Danach folgen Tf3–h3, Df3 oder g4–g5 gegen den Springer f6.', ply: 21, arrows: [['f1', 'f3'], ['f3', 'h3'], ['g2', 'g4']] },
+    { title: 'Das Läuferopfer Lxh7+', text: 'Steht der schwarze Springer nicht mehr auf f6, droht das „griechische Geschenk“ Lxh7+ mit Sg5+ und Dh5.', ply: 21, arrows: [['d3', 'h7'], ['d1', 'h5']] },
+    { title: 'Zentrumsdurchbruch e4', text: 'Gegen passive Aufstellungen kann Weiß e3–e4 spielen und das Zentrum öffnen.', ply: 15, arrows: [['e3', 'e4']] },
+  ],
+  mistakes: [
+    {
+      title: 'Gieriges ...Dxb2? gegen 4.Sc3!',
+      text: 'Weil der Läufer c1 nach f4 gezogen ist, ist b2 ungedeckt. Gegen 3...Db6 spielt Weiß nicht passiv 4.Dc1 oder 4.b3, sondern 4.Sc3! Schlägt Schwarz gierig 4...Dxb2?, droht 5.Sb5 mit Sc7+ und Tb1 – die Dame gerät in Gefahr und Schwarz steht klar schlechter. Lehre: Ein „hängender“ Bauer kann ein vergifteter Köder sein.',
+      moves: [['d4', ''], ['d5', ''], ['Bf4', ''], ['c5', 'Sofortiger Angriff auf d4.'], ['e3', ''], ['Qb6', 'Die Dame greift b2 an.'], ['Nc3', 'Richtig! Weiß deckt b2 nicht, sondern entwickelt mit Drohungen.'], ['Qxb2', 'Gierig – der Fehler.'], ['Nb5', 'Droht Sc7+ und Tb1 mit Damenfang. Weiß steht klar besser.']],
+    },
+    {
+      title: '...Sh5 nicht beachtet',
+      text: 'Gegen den Königsindischen Aufbau greift Schwarz den Läufer mit ...Sh5 an. Ohne Rückzugsfeld (h3!) bekommt Schwarz das Läuferpaar. Deshalb spielt man im Londoner früh h3.',
+      moves: [['d4', ''], ['Nf6', ''], ['Bf4', ''], ['g6', ''], ['e3', ''], ['Bg7', ''], ['Nf3', ''], ['O-O', ''], ['Be2', 'Ohne h3!'], ['d6', ''], ['O-O', ''], ['Nh5', 'Angriff auf den Läufer.'], ['Bg5', ''], ['h6', ''], ['Bh4', ''], ['g5', 'Schwarz gewinnt das Läuferpaar.']],
+    },
+  ],
+  variations: [
+    {
+      id: 'kid', name: 'Gegen Königsindisch',
+      moves: [['d4', ''], ['Nf6', ''], ['Bf4', ''], ['g6', ''], ['Nf3', ''], ['Bg7', ''], ['e3', ''], ['d6', ''], ['h3', 'Sicherheitsfeld für den Läufer gegen ...Sh5.'], ['O-O', ''], ['Be2', ''], ['c5', ''], ['c3', ''], ['Nc6', ''], ['O-O', 'Solide; Weiß spielt später Sbd2 und a4.']],
+    },
+    {
+      id: 'jobava', name: 'Jobava-London (2.Sc3)',
+      moves: [['d4', ''], ['d5', ''], ['Nc3', 'Aggressiver: Sb5 und Sxc7 liegen in der Luft.'], ['Nf6', ''], ['Bf4', ''], ['e6', ''], ['Nb5', 'Drohung Sxc7+.'], ['Na6', 'Deckt c7.'], ['e3', ''], ['Be7', ''], ['Nf3', ''], ['O-O', ''], ['c3', ''], ['c5', 'Schwarz greift das Zentrum an.']],
+    },
+    {
+      id: 'qb6', name: 'Gegen ...Db6 (Hauptlinie)',
+      moves: [['d4', ''], ['d5', ''], ['Bf4', ''], ['Nf6', ''], ['e3', ''], ['c5', ''], ['c3', ''], ['Nc6', ''], ['Nd2', 'Deckt b3 und bereitet Db3 vor.'], ['Qb6', ''], ['Qb3', 'Weiß bietet den Damentausch an.'], ['c4', ''], ['Qc2', ''], ['Bf5', 'Schwarz tauscht den weißfeldrigen Läufer an.'], ['Qc1', ''], ['e6', ''], ['Ngf3', ''], ['Be7', 'Ausgeglichen; Weiß plant Le2, 0-0 und b3.']],
+    },
+  ],
+  middlegame: [
+    { title: 'Stonewall-Angriff', line: 'main', ply: 21, text: 'Weiß hat Se5, f4 und einen Läufer auf d3. Pläne: Df3–h3, Tf3–h3 oder g4–g5. Schwarz sucht Gegenspiel mit ...Sf5, ...c4 und ...b5–b4.', arrows: [['d1', 'f3'], ['g2', 'g4']] },
+  ],
+  quiz: [
+    { q: 'Warum spielt man im Londoner Lf4 vor e3?', options: ['Damit der Läufer nicht hinter den Bauern eingesperrt wird', 'Um den König zu schützen', 'Um f7 anzugreifen', 'Das ist egal'], answer: 0, why: 'Nach e3 kann der Läufer c1 nicht mehr nach f4.' },
+    { q: 'Welche Bauernformation ist typisch?', options: ['Pyramide c3–d4–e3', 'Igel a3–b3–c4', 'Stonewall c3–d4–e3–f4 ist unmöglich', 'Kette d4–e5'], answer: 0, why: 'Die Pyramide ist solide und schwer anzugreifen.' },
+    { q: 'Welcher Bauer wird nach Lf4 oft angegriffen?', options: ['b2', 'h2', 'g2', 'a2'], answer: 0, why: 'Der Läufer c1 deckte b2; ...Db6 greift ihn an. Gegen 3...Db6 ist 4.Sc3! die beste Antwort.' },
+    { q: 'Wozu dient h3 gegen Königsindisch?', options: ['Rückzugsfeld h2 gegen ...Sh5', 'Um g4 vorzubereiten', 'Um die Rochade zu ermöglichen', 'Gegen ...Lg4'], answer: 0, why: 'Der Läufer kann nach h2 ausweichen und bleibt erhalten.' },
+  ],
+};
+
+export const kid = {
+  id: 'kid',
+  name: 'Königsindische Verteidigung',
+  eco: 'E60–E99',
+  side: 'b',
+  category: 'd4',
+  level: 'Meisterklasse',
+  lessons: 9,
+  tagline: 'Weiß bekommt das Zentrum – Schwarz bekommt den Königsangriff. Fischers und Kasparows Waffe.',
+  intro: {
+    text: [
+      'In der Königsindischen (1.d4 Sf6 2.c4 g6 3.Sc3 Lg7 4.e4 d6) überlässt Schwarz Weiß zunächst das Zentrum, um es später mit ...e5 oder ...c5 anzugreifen. Der Läufer auf g7 ist die Seele der Stellung.',
+      'Nach geschlossenem Zentrum (d5) entsteht ein dramatisches Rennen: Weiß greift am Damenflügel an (c5), Schwarz stürmt mit ...f5–f4–g5–g4 gegen den weißen König.',
+    ],
+    ideas: ['Hypermodern: erst entwickeln, dann das Zentrum angreifen', 'Durchbruch ...e5', 'Nach d5: Königsangriff mit ...f5', 'Der Läufer g7 – stark auch hinter den Bauern'],
+    arrows: [['e7', 'e5'], ['f7', 'f5'], ['g7', 'd4']],
+  },
+  main: {
+    name: 'Klassische Hauptvariante (Mar del Plata)',
+    moves: [
+      ['d4', ''],
+      ['Nf6', 'Flexibel: Schwarz legt sich noch nicht fest.'],
+      ['c4', ''],
+      ['g6', 'Vorbereitung des Fianchettos.'],
+      ['Nc3', ''],
+      ['Bg7', 'Der Königsindische Läufer zielt auf das Zentrum.'],
+      ['e4', 'Weiß baut ein großes Zentrum.'],
+      ['d6', 'Kontrolliert e5 und bereitet ...e5 vor.'],
+      ['Nf3', ''],
+      ['O-O', 'König in Sicherheit, bevor das Zentrum geöffnet wird.'],
+      ['Be2', ''],
+      ['e5', 'Der zentrale Gegenschlag.'],
+      ['O-O', ''],
+      ['Nc6', 'Erhöht den Druck auf d4.'],
+      ['d5', 'Weiß schließt das Zentrum – das Rennen beginnt.'],
+      ['Ne7', 'Der Springer geht Richtung Königsflügel (g6) und macht Platz für ...f5.'],
+      ['Ne1', 'Weiß bereitet f3 und c5 vor.'],
+      ['Nd7', 'Der Springer macht den Weg frei für ...f5.'],
+      ['Nd3', ''],
+      ['f5', 'Der Hebel! Schwarz greift e4 an.'],
+      ['Bd2', ''],
+      ['Nf6', 'Druck auf e4.'],
+      ['f3', 'Weiß stützt e4.'],
+      ['f4', 'Schwarz schließt den Königsflügel und bereitet ...g5–g4 vor.'],
+      ['g4', 'Weiß bremst den Angriff.'],
+      ['g5', 'Schwarz bereitet ...h5 vor, um g4 anzugreifen.'],
+    ],
+  },
+  development: {
+    text: 'Schwarz entwickelt Sf6, ...g6, ...Lg7, ...d6 und rochiert früh. Erst dann folgt der Zentrumsschlag ...e5. Nach d5 wandern die Springer Richtung Königsflügel (Se7–g6, Sd7–f6).',
+    ply: 26,
+    arrows: [['e7', 'g6'], ['f8', 'f7'], ['c8', 'd7']],
+    pieces: [
+      ['Lg7', 'Herzstück der Verteidigung.'],
+      ['Sc6–e7–g6', 'Weg zum Königsflügel nach d5.'],
+      ['Sf6–d7–f6', 'macht Platz für ...f5 und kehrt zurück.'],
+      ['Tf7–g7', 'typischer Turmzug für den Angriff auf der g-Linie.'],
+    ],
+  },
+  plans: [
+    { title: 'Bauernsturm am Königsflügel', text: 'Nach ...f5–f4 folgen ...g5, ...h5 und ...g4. Die Türme kommen über f7 und g7 auf die g-Linie, die Dame nach e8/h7.', ply: 26, arrows: [['h7', 'h5'], ['g5', 'g4'], ['f8', 'f7']] },
+    { title: 'Gegenspiel gegen Weiß am Damenflügel', text: 'Weiß spielt c5 und Tc1, um auf der c-Linie einzudringen. Schwarz darf hier nicht zu viel verteidigen – der Königsangriff ist wichtiger.', ply: 26, arrows: [['c4', 'c5']] },
+    { title: '...c5 statt ...e5', text: 'Alternativ greift Schwarz mit ...c5 (Benoni-Strukturen) an und spielt auf der langen Diagonale.', line: 'fourpawns', ply: 18, arrows: [['g7', 'b2']] },
+  ],
+  mistakes: [
+    {
+      title: 'Der verlockende Damenausflug ...Dh4+?',
+      text: 'In der Sämisch-Variante schwächt f3 die Diagonale e1–h4. Trotzdem ist 8...Dh4+? nach 9.g3! ein Fehler: Die Dame muss zurück, oder Schwarz opfert sie mit 9...Sxg3? 10.Df2 Sxf1 11.Dxh4 Sxe3 12.Ke2 Sxc4 – für die Dame gibt es nur zwei Läufer und zwei Bauern, Weiß steht besser. Richtig ist 8...f5 mit dem typischen Königsangriff.',
+      moves: [['d4', ''], ['Nf6', ''], ['c4', ''], ['g6', ''], ['Nc3', ''], ['Bg7', ''], ['e4', ''], ['d6', ''], ['f3', 'Die Sämisch-Variante.'], ['O-O', ''], ['Be3', ''], ['e5', ''], ['d5', ''], ['Nh5', 'Der Springer zielt auf f4.'], ['Qd2', ''], ['Qh4+', 'Verlockend, aber falsch – besser 8...f5.'], ['g3', 'Die richtige Antwort.'], ['Nxg3', 'Schwarz opfert die Dame …'], ['Qf2', ''], ['Nxf1', ''], ['Qxh4', ''], ['Nxe3', ''], ['Ke2', ''], ['Nxc4', '… doch zwei Läufer und zwei Bauern reichen nicht ganz: Weiß steht besser.']],
+    },
+    {
+      title: 'Das Zentrum kampflos aufgeben',
+      text: 'Ein strategischer Fehler: Nach ...e5 auf d4 zu schlagen (...exd4) ohne konkreten Grund gibt Weiß ein freies Zentrum und Raum. Schwarz steht dann passiv. Besser: ...Sc6 oder ...Sbd7 halten die Spannung.',
+      moves: [['d4', ''], ['Nf6', ''], ['c4', ''], ['g6', ''], ['Nc3', ''], ['Bg7', ''], ['e4', ''], ['d6', ''], ['Nf3', ''], ['O-O', ''], ['Be2', ''], ['e5', ''], ['O-O', ''], ['exd4', 'Zu früh – Weiß bekommt ein großes Zentrum.'], ['Nxd4', ''], ['Re8', ''], ['f3', 'Weiß steht komfortabel mit mehr Raum.']],
+    },
+  ],
+  variations: [
+    {
+      id: 'saemisch', name: 'Sämisch-Variante',
+      moves: [['d4', ''], ['Nf6', ''], ['c4', ''], ['g6', ''], ['Nc3', ''], ['Bg7', ''], ['e4', ''], ['d6', ''], ['f3', 'Weiß stützt e4 und plant Le3, Dd2 und g4.'], ['O-O', ''], ['Be3', ''], ['c5', 'Schwarz greift sofort am Damenflügel an.'], ['dxc5', ''], ['dxc5', ''], ['Qxd8', ''], ['Rxd8', ''], ['Bxc5', ''], ['Nc6', 'Schwarz hat für den Bauern starke Aktivität.']],
+    },
+    {
+      id: 'fianchetto', name: 'Fianchetto-Variante',
+      moves: [['d4', ''], ['Nf6', ''], ['c4', ''], ['g6', ''], ['Nf3', ''], ['Bg7', ''], ['g3', 'Weiß spiegelt den Aufbau.'], ['O-O', ''], ['Bg2', ''], ['d6', ''], ['O-O', ''], ['Nbd7', ''], ['Nc3', ''], ['e5', ''], ['e4', ''], ['c6', 'Schwarz bereitet ...Db6 oder ...a5 vor.'], ['h3', ''], ['Qb6', 'Druck auf d4 und b2.']],
+    },
+    {
+      id: 'fourpawns', name: 'Vierbauernangriff',
+      moves: [['d4', ''], ['Nf6', ''], ['c4', ''], ['g6', ''], ['Nc3', ''], ['Bg7', ''], ['e4', ''], ['d6', ''], ['f4', 'Weiß baut ein riesiges Zentrum.'], ['O-O', ''], ['Nf3', ''], ['c5', 'Sofortiger Angriff auf das überdehnte Zentrum.'], ['d5', ''], ['e6', ''], ['Be2', ''], ['exd5', ''], ['cxd5', ''], ['Re8', 'Druck auf e4 – das Zentrum wird zur Zielscheibe.']],
+    },
+  ],
+  middlegame: [
+    { title: 'Mar-del-Plata-Rennen', line: 'main', ply: 26, text: 'Das klassische Rennen: Schwarz stürmt mit ...h5 und ...Tf7–g7, Weiß bricht mit c5 und Sf2 am Damenflügel durch. Ein Tempo entscheidet!', arrows: [['h7', 'h5'], ['c4', 'c5']] },
+  ],
+  quiz: [
+    { q: 'Was ist die Grundidee der Königsindischen?', options: ['Weiß das Zentrum überlassen und es später angreifen', 'Sofort das Zentrum besetzen', 'Früher Damentausch', 'Lange Rochade'], answer: 0, why: 'Ein hypermodernes Konzept: Angriff statt Besetzung.' },
+    { q: 'Welcher Zug ist nach geschlossenem Zentrum der wichtigste Hebel?', options: ['...f5', '...c5', '...b5', '...h6'], answer: 0, why: '...f5 greift e4 an und leitet den Königsangriff ein.' },
+    { q: 'Warum geht der Springer nach d5 von c6 nach e7?', options: ['Er macht Platz für ...f5 und geht zum Königsflügel', 'Er deckt c7', 'Er greift d5 an', 'Er schützt die Dame'], answer: 0, why: 'Von e7 erreicht er g6 und unterstützt den Angriff.' },
+    { q: 'Welche Diagonale ist nach f3 (Sämisch) geschwächt?', options: ['e1–h4', 'a1–h8', 'a2–g8', 'b1–h7'], answer: 0, why: 'Daher sind ...Dh4+-Motive denkbar – sie müssen aber konkret berechnet werden.' },
+  ],
+};
+
+export const english = {
+  id: 'english',
+  name: 'Englische Eröffnung',
+  eco: 'A10–A39',
+  side: 'w',
+  category: 'flank',
+  level: 'Fortgeschritten',
+  lessons: 9,
+  tagline: 'Flexibles Flankenspiel mit 1.c4: ein umgekehrter Sizilianer mit einem Tempo mehr.',
+  intro: {
+    text: [
+      'Die Englische Eröffnung beginnt mit 1.c4. Weiß kontrolliert d5, ohne sich im Zentrum festzulegen. Gegen 1...e5 entsteht ein „umgekehrter Sizilianer“ – mit einem Mehrtempo für Weiß.',
+      'Typisch ist das Fianchetto g3/Lg2: Der Läufer auf der langen Diagonale übt zusammen mit c4 und Sc3 enormen Druck auf d5 und b7 aus. Weiß spielt oft am Damenflügel mit b4–b5.',
+    ],
+    ideas: ['Kontrolle von d5 aus der Flanke', 'Fianchetto: Läufer auf g2', 'Spiel am Damenflügel mit a3, b4, b5', 'Flexibel: Übergänge in d4-Systeme möglich'],
+    arrows: [['c4', 'd5'], ['g2', 'b7']],
+  },
+  main: {
+    name: 'Umgekehrter Sizilianer',
+    moves: [
+      ['c4', 'Die Englische Eröffnung: Kontrolle von d5.'],
+      ['e5', 'Schwarz besetzt das Zentrum.'],
+      ['Nc3', 'Mehr Kontrolle über d5.'],
+      ['Nf6', ''],
+      ['Nf3', 'Angriff auf e5.'],
+      ['Nc6', ''],
+      ['g3', 'Vorbereitung des Fianchettos.'],
+      ['d5', 'Schwarz spielt den „offenen Sizilianer“ mit vertauschten Farben.'],
+      ['cxd5', ''],
+      ['Nxd5', ''],
+      ['Bg2', 'Der Läufer übt Druck auf d5 und die lange Diagonale aus.'],
+      ['Nb6', 'Der Springer weicht dem Druck aus.'],
+      ['O-O', ''],
+      ['Be7', ''],
+      ['d3', 'Solide Struktur; e4 wird kontrolliert.'],
+      ['O-O', ''],
+      ['a3', 'Vorbereitung von b4.'],
+      ['Be6', ''],
+      ['b4', 'Raumgewinn am Damenflügel: b5 droht den Springer c6 zu vertreiben.'],
+    ],
+  },
+  development: {
+    text: 'Weiß entwickelt Sc3, Sf3, g3 und Lg2, rochiert kurz und spielt dann d3 oder d4. Der Läufer c1 kommt nach e3 oder b2 (nach b3/b4), die Türme nach b1 und c1.',
+    ply: 19,
+    arrows: [['c1', 'b2'], ['a1', 'b1'], ['f1', 'c1']],
+    pieces: [
+      ['Lg2', 'der Schlüssel: Druck auf d5 und b7.'],
+      ['Sc3', 'kontrolliert d5 und e4.'],
+      ['Tb1', 'unterstützt b4–b5.'],
+      ['Le3/Lb2', 'je nach Bauernstruktur.'],
+    ],
+  },
+  plans: [
+    { title: 'Damenflügelexpansion', text: 'Mit a3, b4 und b5 vertreibt Weiß den Springer c6 und gewinnt Raum. Der Läufer g2 unterstützt den Angriff auf b7 und c6.', ply: 19, arrows: [['b4', 'b5'], ['g2', 'c6']] },
+    { title: 'Kontrolle von d5', text: 'Weiß nutzt jede Gelegenheit, einen Springer auf d5 zu postieren. Tauscht Schwarz, öffnet sich die Diagonale des Läufers g2.', ply: 19, arrows: [['c3', 'd5']] },
+  ],
+  mistakes: [
+    {
+      title: 'Die Dame zu früh im Zentrum',
+      text: 'Ein typischer Fehler im Englischen: 3.d4?! exd4 4.Dxd4 Sc6 – die Dame wird mit Tempo vertrieben, Weiß verliert Entwicklungszeit. Erst Sf3 und g3, dann d4.',
+      moves: [['c4', ''], ['e5', ''], ['Nc3', ''], ['Nf6', ''], ['d4', 'Verfrüht.'], ['exd4', ''], ['Qxd4', 'Die Dame ist im Zentrum angreifbar.'], ['Nc6', 'Tempo!'], ['Qd1', 'Weiß hat zwei Tempi mit der Dame verloren.'], ['Bb4', 'Schwarz ist schneller entwickelt.']],
+    },
+    {
+      title: 'Den Läufer g2 tauschen lassen',
+      text: 'Ohne den Läufer g2 fehlt Weiß die Kontrolle über die weißen Felder. Wenn Schwarz ...Lh3 vorbereitet, sollte Weiß Th1/Te1 oder Lh1 parat haben – oder den Läufertausch ganz verhindern.',
+      moves: [['c4', ''], ['e5', ''], ['Nc3', ''], ['Nc6', ''], ['g3', ''], ['g6', ''], ['Bg2', ''], ['Bg7', ''], ['e3', ''], ['d6', ''], ['Nge2', ''], ['Be6', ''], ['O-O', ''], ['Qd7', 'Schwarz bereitet ...Lh3 vor.'], ['d3', 'Weiß ignoriert die Drohung.'], ['Bh3', 'Der wichtige Läufer g2 wird getauscht.'], ['Bxh3', ''], ['Qxh3', 'Die weißen Felder um den König sind geschwächt.']],
+    },
+  ],
+  variations: [
+    {
+      id: 'symmetrical', name: 'Symmetrische Variante',
+      moves: [['c4', ''], ['c5', 'Schwarz antwortet symmetrisch.'], ['Nc3', ''], ['Nc6', ''], ['g3', ''], ['g6', ''], ['Bg2', ''], ['Bg7', ''], ['Nf3', ''], ['Nf6', ''], ['O-O', ''], ['O-O', ''], ['d4', 'Weiß öffnet das Zentrum.'], ['cxd4', ''], ['Nxd4', 'Druck auf der langen Diagonale.']],
+    },
+    {
+      id: 'botvinnik', name: 'Botwinnik-System',
+      moves: [['c4', ''], ['e5', ''], ['Nc3', ''], ['Nc6', ''], ['g3', ''], ['g6', ''], ['Bg2', ''], ['Bg7', ''], ['e4', 'Das Botwinnik-System: Klammergriff um d5.'], ['d6', ''], ['Nge2', ''], ['f5', ''], ['d3', ''], ['Nf6', ''], ['O-O', ''], ['O-O', 'Strategisch komplex; Weiß spielt f4 oder b4.']],
+    },
+    {
+      id: 'mikenas', name: 'Mikėnas-Angriff',
+      moves: [['c4', ''], ['Nf6', ''], ['Nc3', ''], ['e6', ''], ['e4', 'Der Mikėnas-Carls-Angriff: direkt ins Zentrum.'], ['d5', ''], ['e5', ''], ['d4', 'Gegenangriff!'], ['exf6', ''], ['dxc3', ''], ['bxc3', ''], ['Qxf6', ''], ['d4', 'Weiß hat ein starkes Zentrum, Schwarz die bessere Struktur.']],
+    },
+  ],
+  middlegame: [
+    { title: 'Damenflügel-Druck', line: 'main', ply: 19, text: 'Nach b4 droht b5. Weiß spielt Lb2, Tc1 und Sd2–b3/e4. Schwarz sucht Spiel mit ...f5–f4 am Königsflügel.', arrows: [['b4', 'b5'], ['c1', 'b2']] },
+  ],
+  quiz: [
+    { q: 'Welches Feld kontrolliert 1.c4 hauptsächlich?', options: ['d5', 'e5', 'c5', 'b5'], answer: 0, why: 'Der c-Bauer kontrolliert d5, wie im Sizilianer ...c5 das Feld d4.' },
+    { q: 'Wie nennt man die Englische nach 1...e5?', options: ['Umgekehrter Sizilianer', 'Damengambit', 'Holländisch', 'Reti'], answer: 0, why: 'Die Struktur entspricht dem Sizilianer mit vertauschten Farben.' },
+    { q: 'Wohin gehört der weißfeldrige Läufer im Englischen?', options: ['g2', 'c4', 'd3', 'b5'], answer: 0, why: 'Fianchetto: Er beherrscht die lange Diagonale.' },
+    { q: 'Was ist der typische Damenflügel-Plan?', options: ['a3, b4, b5', 'a4, a5, a6', 'c5 und d4', 'Lange Rochade'], answer: 0, why: 'Raumgewinn und Vertreibung des Springers c6.' },
+  ],
+};

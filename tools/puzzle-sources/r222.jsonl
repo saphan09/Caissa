@@ -1,0 +1,6 @@
+{"id":"C222-0","fen":"r1bqkb1r/pp3pp1/3p1N1p/8/1nPp4/1P2P3/PB1PQPPP/R3KB1R b KQkq - 0 10","moves":["e8e7","f6d5","b4d5","c4d5"],"rating":1619,"themes":["fork","sacrifice"],"phase":"opening"}
+{"id":"C222-1","fen":"r3r3/pp1b2k1/3p1qpp/3P1p2/3QP3/1P6/P2P1PPP/R2K1B1R w - - 2 20","moves":["d4b4","f6a1"],"rating":781,"themes":["skewer"],"phase":"middlegame"}
+{"id":"C222-2","fen":"7Q/p1pk1p2/7B/1p2p3/3Pq3/3R4/4B1P1/r3K1b1 w - - 4 35","moves":["e1d2","a1a2","d2c1","e4c6","d3c3","c6c3"],"rating":1619,"themes":["skewer"],"phase":"middlegame"}
+{"id":"C222-3","fen":"1r5q/4kpp1/1p1p4/1P6/p1N1B1p1/P1bpPP2/4nKQP/5R2 w - - 0 32","moves":["f3g4","h8h4","f2f3","h4f6"],"rating":1374,"themes":["pin"],"phase":"middlegame"}
+{"id":"C222-4","fen":"1r6/p2rnk1p/P4pp1/B2np3/8/6P1/1P2NP1P/2RR1K2 w - - 1 38","moves":["c1c4","d5e3","f2e3","d7d1"],"rating":1711,"themes":["fork","discoveredAttack","sacrifice"],"phase":"middlegame"}
+{"id":"C222-5","fen":"3r1br1/1q1k1p2/1p6/p1nPQN2/4pP1p/P3P2P/1P1B2P1/3RKR2 w - - 5 31","moves":["f1g1","c5d3","e1f1","b7a6"],"rating":1357,"themes":["fork"],"phase":"middlegame"}
