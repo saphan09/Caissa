@@ -1,5 +1,5 @@
 // Small shared UI components
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { winPct, evalScore } from '../lib/chessutil.js';
 import { fmtEval, fmtSan } from '../lib/notation.js';
 import { CLASSES } from '../lib/analysis.js';
@@ -69,12 +69,20 @@ export function MoveList({ sans, current, onSelect, classes, startPly = 0 }) {
   for (let i = 0; i < total; i += 2) {
     rows.push(i);
   }
+  const boxRef = useRef(null);
+  // Keep the current move visible by scrolling only the move list itself,
+  // never the page (scrollIntoView would jump the whole page down on phones).
   useEffect(() => {
-    const el = document.querySelector('.moves .mv.current');
-    el?.scrollIntoView({ block: 'nearest' });
-  }, [current]);
+    const box = boxRef.current;
+    const el = box?.querySelector('.mv.current');
+    if (!box || !el) return;
+    const b = box.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    if (r.top < b.top) box.scrollTop += r.top - b.top - 4;
+    else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom + 4;
+  }, [current, sans.length]);
   return (
-    <div className="moves">
+    <div className="moves" ref={boxRef}>
       {rows.map((r) => {
         const num = Math.floor((startPly - offset + r) / 2) + 1;
         const a = r - offset;

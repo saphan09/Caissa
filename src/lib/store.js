@@ -54,7 +54,7 @@ export const settings = createStore('settings', {
   board: 'wood',
   pieces: 'wood',
   pieceShadow: false,
-  coords: 'inside',
+  coords: 'outside',
   animation: 220,
   sound: true,
   showLegal: true,
@@ -91,4 +91,8 @@ export function streakDays(activity) {
 
 /** Saved board/piece/theme combinations ("Meine Designs") */
 export const designs = createStore('designs', { list: [] });
+// One-time move to labels outside the board, so letters never sit inside the pieces.
+// Users can still pick „Innen“ afterwards; this only runs once per device.
+if (!settings.get().coordsV2) settings.set({ coords: settings.get().coords === 'none' ? 'none' : 'outside', coordsV2: true });
+
 export const DESIGN_KEYS = ['board', 'pieces', 'uiTheme', 'lastDarkTheme', 'coords', 'pieceShadow'];

@@ -140,3 +140,7 @@ Getestet = Unit-Tests grün **und** im echten Browser (Chrome headless, Playwrig
 - Neu: Koordinaten wie bei chess.com – Zahlen oben links in der a-Linie, Buchstaben unten rechts in der 1. Reihe, jeweils in der Gegenfarbe des Feldes (pro Brett eigene Farben), Größe passt sich dem Brett an. Gilt auch für gedrehtes Brett und für „Außen“.
 - Feldfarben korrigiert (a1 dunkel, h1 hell), auch in den Vorschau-Kacheln unter Design.
 - QA: tools/qa-coords.mjs (jede Beschriftung liegt auf ihrem Feld, alle Bretter, innen/außen), tools/qa-coords-black.mjs.
+
+## Kein Springen beim Spielen + Koordinaten außen (15.12.2026) – erledigt
+- Fehler (Video vom Nutzer): Nach jedem Zug gegen Stockfish sprang die Seite nach unten zur Zugliste. Ursache: `scrollIntoView` in MoveList (src/components/ui.jsx) scrollte die ganze Seite. Jetzt scrollt nur die Zugliste selbst. Vorher/Nachher mit tools/qa-play-scroll.mjs geprüft (alt: 37px Sprung, neu: 0px).
+- Koordinaten stehen jetzt standardmäßig außerhalb des Bretts („Außen“), damit die Buchstaben nie in den Figuren stehen. Bestehende Einstellungen werden einmalig umgestellt (Flag coordsV2); „Innen“ bleibt unter Design wählbar.
