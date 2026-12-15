@@ -98,6 +98,14 @@ Getestet = Unit-Tests grün **und** im echten Browser (Chrome headless, Playwrig
 - [x] Fallback, wenn der Abruf blockiert ist: Links auf die offiziellen Monats-PGNs + Datei-Upload/Einfügen direkt im Chess.com-Tab (`tools/qa-import.mjs` prüft das mit blockierter API: 209 Partien importiert).
 - [x] Hosting auf GitHub Pages: Repo github.com/saphan09/Caissa, Live-Seite https://saphan09.github.io/Caissa/ . Jeder Push auf `main` testet, baut und veröffentlicht automatisch (`.github/workflows/pages.yml`).
 
+## Änderung 15.12.2026, 21:45 (Partieanalyse wie chess.com Game Review)
+
+- [x] Symbol der Zugbewertung direkt auf dem Zielfeld (!!, !, ★, ✓, B, ?!, ?, ??, ✕ für verpasste Gelegenheit) + farbig eingefärbte Von-/Nach-Felder.
+- [x] Banner „24. Txd5+ ist brillant“ mit Bewertung (am Handy direkt über dem Brett).
+- [x] „Starker Zug“ heißt jetzt „Großartig“.
+- [x] Klassifizierungstabelle: jede Zahl ist antippbar und springt zum Zug, mehrmals tippen = nächster Zug dieser Art; auch „Verpasste Gewinne“. Am Handy scrollt die Seite zum Brett.
+- QA: `node tools/qa-review.mjs <partie.pgn>` (Desktop) und `tools/qa-review-mobile.mjs`.
+
 ## Private Vorschau
 
 - Stand 15.12.2026, 17:47 (Version 3, Figuren dicker & mittig, Import-Fallback; 20:17 Uhr): https://claude.ai/artifact/H6oYpmKuaNbqnCg7jRvYVb (privat, nur für dich sichtbar; Build aus `dist/`).

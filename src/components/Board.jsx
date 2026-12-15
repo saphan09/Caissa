@@ -23,6 +23,7 @@ export const PIECE_SET_IS_PHOTO = (p) => ['wood', 'marble', 'goldsilver', 'colle
  *  movable: 'white'|'black'|'both'|'none' (default: side to move)
  *  shapes: autoShapes [{orig,dest,brush}], highlights: {square: 'hint-good'}
  *  size: 'normal'|'small'|'mini', editor: bool (free mode) with onEditorChange(fen)
+ *  badge: {square, color, text, title} draws a classification symbol on the square's top-right corner
  */
 export default function Board({
   fen,
@@ -39,6 +40,7 @@ export default function Board({
   drawable = true,
   onUserShapes,
   onSquareClick,
+  badge, // {square:'e4', color:'#ef4444', text:'??', title:'Grober Fehler'} – chess.com-style move symbol
 }) {
   const el = useRef(null);
   const cg = useRef(null);
@@ -157,6 +159,20 @@ export default function Board({
       <div className={`board-frame ${frameCls} ${size === 'mini' ? 'flat' : ''}`}>
         <div className="board-square">
           <div ref={el} />
+          {badge && badge.square && (() => {
+            const f = badge.square.charCodeAt(0) - 97;
+            const r = +badge.square[1] - 1;
+            const col = orientation === 'white' ? f : 7 - f;
+            const row = orientation === 'white' ? 7 - r : r;
+            return (
+              <span
+                key={badge.square + badge.text}
+                className="move-badge"
+                title={badge.title}
+                style={{ left: `${((col + 1) / 8) * 100}%`, top: `${(row / 8) * 100}%`, background: badge.color }}
+              >{badge.text}</span>
+            );
+          })()}
           {promo && (
             <div className="promo" onClick={() => { setPromo(null); cg.current?.set(config()); }}>
               <div className="promo-box" onClick={(e) => e.stopPropagation()}>

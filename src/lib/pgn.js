@@ -143,7 +143,7 @@ export function exportPgn(game, { annotate = true } = {}) {
 
 const CLASS_LABEL_PGN = {
   brilliant: 'Brillant (!!)',
-  great: 'Starker Zug (!)',
+  great: 'Großartiger Zug (!)',
   inaccuracy: 'Ungenauigkeit (?!)',
   mistake: 'Fehler (?)',
   blunder: 'Grober Fehler (??)',

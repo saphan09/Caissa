@@ -277,7 +277,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 
 /* ---------- board area ---------- */
 .board-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 24px; align-items: start; }
-.board-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; width: 100%; max-width: min(calc(100vh - 150px), 780px); justify-self: center; }
+.board-col { scroll-margin-top: 72px; display: flex; flex-direction: column; gap: 12px; min-width: 0; width: 100%; max-width: min(calc(100vh - 150px), 780px); justify-self: center; }
 .board-and-eval { display: flex; gap: 10px; align-items: stretch; }
 .board-shell { position: relative; width: 100%; min-width: 240px; flex: 1; }
 .board-shell.small { width: min(440px, 100%); }
@@ -309,6 +309,28 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .moves .mv:hover { background: var(--card-hover); }
 .moves .mv.current { background: color-mix(in srgb, var(--gold) 22%, transparent); color: var(--gold-2); }
 .cls-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.move-badge { position: absolute; z-index: 5; pointer-events: none; transform: translate(-62%, -38%); width: clamp(21px, 5.4%, 36px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font: 800 clamp(10px, 2.3cqw, 17px)/1 Inter, sans-serif; color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.45); border: 2px solid rgba(255,255,255,0.9); animation: badge-pop 0.22s ease-out; }
+.board-square { container-type: inline-size; }
+@keyframes badge-pop { from { transform: translate(-62%, -38%) scale(0.4); opacity: 0; } to { transform: translate(-62%, -38%) scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .move-badge { animation: none; } }
+/* square tint for the analysed move (from + to), like chess.com */
+.cg-wrap square.cls-brilliant { background: rgba(45, 212, 191, 0.5); }
+.cg-wrap square.cls-great { background: rgba(56, 189, 248, 0.45); }
+.cg-wrap square.cls-best { background: rgba(34, 197, 94, 0.42); }
+.cg-wrap square.cls-excellent { background: rgba(132, 204, 22, 0.4); }
+.cg-wrap square.cls-good { background: rgba(163, 177, 138, 0.45); }
+.cg-wrap square.cls-book { background: rgba(196, 164, 132, 0.5); }
+.cg-wrap square.cls-inaccuracy { background: rgba(245, 197, 66, 0.5); }
+.cg-wrap square.cls-mistake { background: rgba(245, 158, 11, 0.5); }
+.cg-wrap square.cls-blunder { background: rgba(239, 68, 68, 0.5); }
+.cg-wrap square.cls-miss { background: rgba(244, 114, 182, 0.45); }
+.show-sm { display: none !important; }
+.move-verdict { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); border-left-width: 4px; }
+.move-verdict-icon { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 15px; box-shadow: 0 2px 6px rgba(0,0,0,0.35); }
+.move-verdict-text { flex: 1; font-size: 17px; line-height: 1.25; }
+.move-verdict-eval { flex: none; padding: 4px 10px; border-radius: 8px; background: var(--bg-2, #0b0f17); border: 1px solid var(--line); font-weight: 700; }
+.count-btn { min-width: 40px; min-height: 32px; padding: 2px 10px; border-radius: 8px; border: 1px solid transparent; background: transparent; font: inherit; font-weight: 700; cursor: pointer; }
+.count-btn:hover, .count-btn:focus-visible { border-color: currentColor; background: rgba(255,255,255,0.05); outline: none; }
 .cls-icon { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-size: 10px; font-weight: 800; color: #0b0f17; flex-shrink: 0; }
 
 .engine-lines { display: flex; flex-direction: column; gap: 4px; font-family: 'JetBrains Mono', monospace; font-size: 13px; }
@@ -383,6 +405,7 @@ input[type='range'] { accent-color: var(--gold); width: 100%; }
   .side-grid-l { grid-template-columns: minmax(0, 1fr); }
   .sticky-side { position: static; }
   .hide-sm { display: none; }
+  .show-sm { display: flex !important; }
   .app { grid-template-columns: minmax(0, 1fr); }
   .sidebar { position: fixed; left: 0; top: 0; z-index: 60; width: 270px; transform: translateX(-100%); transition: transform 0.25s ease; box-shadow: var(--shadow); background: var(--bg-2); }
   .sidebar.open { transform: none; }

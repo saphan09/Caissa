@@ -88,6 +88,11 @@ export default function GameAnalysis({ id }) {
   const cur = !variation && !retry && ply > 0 && an ? an.moves[ply - 1] : null;
   const curEval = retry ? null : variation ? liveLines[0]?.eval : an ? (ply === 0 ? an.moves[0]?.evalBefore : an.moves[ply - 1]?.evalAfter) : liveLines[0]?.eval;
 
+  // chess.com-style symbol on the destination square + tinted from/to squares
+  const look = cur ? moveLook(cur) : null;
+  const badge = look ? { square: cur.uci.slice(2, 4), color: look.color, text: look.text, title: look.label } : null;
+  const tint = look ? { [cur.uci.slice(0, 2)]: `cls-${look.key}`, [cur.uci.slice(2, 4)]: `cls-${look.key}` } : undefined;
+
   // arrows
   const shapes = [];
   if (cur && showBest && cur.bestUci && cur.cls !== 'best' && cur.cls !== 'book' && cur.uci !== cur.bestUci) {
@@ -168,10 +173,11 @@ export default function GameAnalysis({ id }) {
 
       <div className="board-layout">
         <div className="board-col">
+          {cur && <Verdict m={cur} className="show-sm" />}
           <PlayerBar name={orient === 'white' ? game.black : game.white} elo={orient === 'white' ? game.blackElo : game.whiteElo} acc={an?.summary[orient === 'white' ? 'b' : 'w'].accuracy} color={orient === 'white' ? 'b' : 'w'} />
           <div className="board-and-eval">
             <EvalBar ev={curEval} orientation={orient} />
-            <Board fen={fen} orientation={orient} lastMove={lastMove} onMove={onBoardMove} shapes={shapes} movable="turn" />
+            <Board fen={fen} orientation={orient} lastMove={lastMove} onMove={onBoardMove} shapes={shapes} movable="turn" badge={badge} highlights={tint} />
           </div>
           <PlayerBar name={orient === 'white' ? game.white : game.black} elo={orient === 'white' ? game.whiteElo : game.blackElo} acc={an?.summary[orient === 'white' ? 'w' : 'b'].accuracy} color={orient === 'white' ? 'w' : 'b'} />
           <div className="row" style={{ justifyContent: 'center' }}>
@@ -229,7 +235,7 @@ export default function GameAnalysis({ id }) {
             <button className={`tab ${tab === 'moves' ? 'active' : ''}`} onClick={() => setTab('moves')}>Züge</button>
             <button className={`tab ${tab === 'mistakes' ? 'active' : ''}`} onClick={() => setTab('mistakes')}>Fehler</button>
           </div>
-          {tab === 'report' && (an ? <Report an={an} game={game} myColor={myColor} onJump={go} /> : <MoveList sans={game.sans} current={ply} onSelect={go} />)}
+          {tab === 'report' && (an ? <Report an={an} game={game} myColor={myColor} onJump={go} ply={ply} /> : <MoveList sans={game.sans} current={ply} onSelect={go} />)}
           {tab === 'moves' && <MoveList sans={game.sans} current={ply} onSelect={go} classes={an?.moves.map((m) => m.cls)} />}
           {tab === 'mistakes' && <MistakeList an={an} myColor={myColor} onJump={go} />}
 
@@ -253,21 +259,48 @@ function PlayerBar({ name, elo, acc, color }) {
   );
 }
 
+// How a move is presented (symbol, colour, sentence) – mirrors the chess.com game review wording.
+const PHRASE = {
+  brilliant: 'ist brillant',
+  great: 'ist großartig',
+  best: 'ist der beste Zug',
+  excellent: 'ist exzellent',
+  good: 'ist gut',
+  book: 'ist ein Theoriezug',
+  inaccuracy: 'ist eine Ungenauigkeit',
+  mistake: 'ist ein Fehler',
+  blunder: 'ist ein grober Fehler',
+};
+const BADGE_TEXT = { brilliant: '!!', great: '!', best: '★', excellent: '✓', good: '✓', book: 'B', inaccuracy: '?!', mistake: '?', blunder: '??' };
+export function moveLook(m) {
+  if (m.missedWin) return { key: 'miss', text: '✕', color: 'var(--miss)', label: 'Verpasste Gelegenheit', phrase: 'ist eine verpasste Gelegenheit' };
+  const c = CLASSES[m.cls];
+  return { key: m.cls, text: BADGE_TEXT[m.cls], color: c.color, label: c.label, phrase: PHRASE[m.cls] };
+}
+
+function Verdict({ m, className = '' }) {
+  const look = moveLook(m);
+  const num = Math.floor(m.ply / 2) + 1;
+  return (
+    <div className={`move-verdict ${className}`} style={{ borderColor: look.color }}>
+      <span className="move-verdict-icon" style={{ background: look.color }}>{look.text}</span>
+      <strong className="move-verdict-text">{num}{m.color === 'w' ? '.' : '…'} {fmtSan(m.san)} {look.phrase}</strong>
+      <span className="move-verdict-eval mono">{fmtEval(m.evalAfter)}</span>
+    </div>
+  );
+}
+
 function MoveCard({ m, onRetry, onPlayBest }) {
   const c = CLASSES[m.cls];
   const err = ERROR_CLASSES.includes(m.cls);
-  const num = Math.floor(m.ply / 2) + 1;
   return (
     <div className="stack" style={{ gap: 12 }}>
+      <Verdict m={m} className="hide-sm" />
       <div className="card tight explain stack" style={{ gap: 8 }}>
         <div className="row between">
-          <div className="row" style={{ gap: 8 }}>
-            <ClsIcon cls={m.cls} size={24} />
-            <strong>{num}{m.color === 'w' ? '.' : '…'} {fmtSan(m.san)} – <span style={{ color: c.color }}>{c.label}</span></strong>
-          </div>
+          <div className="small" style={{ fontWeight: 600, color: 'var(--teal)' }}>Trainer-Erklärung · <span style={{ color: c.color }}>{c.label}</span></div>
           <span className="badge">{PHASE_DE[m.phase]}</span>
         </div>
-        <div className="small" style={{ fontWeight: 600, color: 'var(--teal)' }}>Trainer-Erklärung</div>
         <p className="small" style={{ margin: 0 }}>{m.explanation}</p>
         {(m.missedMotifs?.length > 0 || m.allowedMotifs?.length > 0 || m.tags?.length > 0 || m.missedWin) && (
           <div className="row small" style={{ gap: 6 }}>
@@ -299,7 +332,20 @@ function MoveCard({ m, onRetry, onPlayBest }) {
   );
 }
 
-function Report({ an, game, myColor, onJump }) {
+function Report({ an, game, myColor, onJump, ply }) {
+  // jump to the next move of this kind (cycles through them on repeated taps)
+  const jumpTo = (pred, color) => {
+    const list = an.moves.filter((m) => m.color === color && pred(m));
+    if (!list.length) return;
+    const next = list.find((m) => m.ply + 1 > ply) || list[0];
+    onJump(next.ply + 1);
+    if (window.matchMedia('(max-width: 900px)').matches) document.querySelector('.board-col')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const Cell = ({ n, color, pred, tint }) => (
+    <td className="mono" style={{ textAlign: 'center', color: tint }}>
+      {n > 0 ? <button className="count-btn" style={{ color: tint }} onClick={() => jumpTo(pred, color)} title="Zum Zug springen (mehrmals tippen für den nächsten)">{n}</button> : n}
+    </td>
+  );
   const opening = an.opening || openingName(game);
   const rows = ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'blunder'];
   const sw = an.summary.w;
@@ -311,17 +357,22 @@ function Report({ an, game, myColor, onJump }) {
         <Donut value={sw.accuracy} label={`${game.white}`} sub="Weiß" color="var(--gold)" />
         <Donut value={sb.accuracy} label={`${game.black}`} sub="Schwarz" color="var(--cyan)" />
       </div>
+      <div className="tiny faint">Tippe auf eine Zahl, um zu diesem Zug zu springen. Mehrmals tippen zeigt den nächsten.</div>
       <table className="table">
         <thead><tr><th>Klassifizierung</th><th style={{ textAlign: 'center' }}>Weiß</th><th style={{ textAlign: 'center' }}>Schwarz</th></tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r}>
               <td><span className="row" style={{ gap: 8 }}><ClsIcon cls={r} size={18} /> {CLASSES[r].label}</span></td>
-              <td className="mono" style={{ textAlign: 'center', color: CLASSES[r].color }}>{sw.counts[r]}</td>
-              <td className="mono" style={{ textAlign: 'center', color: CLASSES[r].color }}>{sb.counts[r]}</td>
+              <Cell n={sw.counts[r]} color="w" pred={(m) => m.cls === r} tint={CLASSES[r].color} />
+              <Cell n={sb.counts[r]} color="b" pred={(m) => m.cls === r} tint={CLASSES[r].color} />
             </tr>
           ))}
-          <tr><td>Verpasste Gewinne</td><td className="mono" style={{ textAlign: 'center' }}>{sw.missedWins}</td><td className="mono" style={{ textAlign: 'center' }}>{sb.missedWins}</td></tr>
+          <tr>
+            <td><span className="row" style={{ gap: 8 }}><span className="cls-icon" style={{ background: 'var(--miss)' }}>✕</span> Verpasste Gewinne</span></td>
+            <Cell n={sw.missedWins} color="w" pred={(m) => m.missedWin} tint="var(--miss)" />
+            <Cell n={sb.missedWins} color="b" pred={(m) => m.missedWin} tint="var(--miss)" />
+          </tr>
           <tr><td>Ø Centipawn-Verlust</td><td className="mono" style={{ textAlign: 'center' }}>{sw.acpl}</td><td className="mono" style={{ textAlign: 'center' }}>{sb.acpl}</td></tr>
         </tbody>
       </table>

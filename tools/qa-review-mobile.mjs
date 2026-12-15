@@ -1,0 +1,30 @@
+// QA: game review – symbols on the board and clickable classification counts.
+// usage: node tools/qa-review.mjs <one-game.pgn>
+import { chromium } from 'playwright-core';
+import { readFileSync } from 'fs';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+const logs = []; p.on('pageerror', (e) => logs.push(e.message));
+await p.goto('http://localhost:4173/#/import');
+await p.click('text=PGN einfügen');
+await p.fill('textarea', readFileSync(process.argv[2], 'utf8'));
+await p.click('button:has-text("Importieren")');
+await p.waitForURL(/#\/analyse\//, { timeout: 10000 });
+await p.waitForSelector('text=Klassifizierung', { timeout: 240000 });
+console.log('✓ analysed');
+const btns = await p.$$('.count-btn');
+console.log('clickable counts:', btns.length);
+await p.locator('tr', { hasText: 'Brillant' }).locator('.count-btn').first().click().catch(() => console.log('(no brilliant in this game)'));
+await p.waitForTimeout(800);
+console.log('verdict:', await p.textContent('.move-verdict:visible').catch(() => '-'), '| badge:', await p.textContent('.move-badge').catch(() => '-'));
+await p.waitForTimeout(800); await p.screenshot({ path: '/home/user/shots/review-m.png' });
+await p.locator('tr', { hasText: 'Exzellent' }).locator('.count-btn').first().click();
+await p.waitForTimeout(500);
+const v1 = await p.textContent('.move-verdict:visible');
+await p.locator('tr', { hasText: 'Exzellent' }).locator('.count-btn').first().click();
+await p.waitForTimeout(500);
+const v2 = await p.textContent('.move-verdict:visible');
+console.log('cycle:', v1, '→', v2, v1 !== v2 ? '✓' : '✗');
+await p.screenshot({ path: '/home/user/shots/review-m2.png' });
+console.log(logs.join('\n') || 'no page errors');
+await b.close();

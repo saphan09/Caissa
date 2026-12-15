@@ -6,7 +6,7 @@ import { isBookPosition, detectOpening } from '../data/openings/index.js';
 
 export const CLASSES = {
   brilliant: { label: 'Brillant', short: '!!', color: 'var(--brilliant)' },
-  great: { label: 'Starker Zug', short: '!', color: 'var(--great)' },
+  great: { label: 'Großartig', short: '!', color: 'var(--great)' },
   best: { label: 'Bester Zug', short: '★', color: 'var(--best)' },
   excellent: { label: 'Exzellent', short: '👍', color: 'var(--excellent)' },
   good: { label: 'Gut', short: '✓', color: 'var(--goodmove)' },

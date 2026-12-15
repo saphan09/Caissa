@@ -266,7 +266,7 @@ function strategicReasons(fenBefore, played, bestUci, phase, ply) {
 export function explainGoodMove(fen, played, cls) {
   const d = describeMove(fen, played.san);
   if (cls === 'brilliant') return `Brillant! ${d}. Ein Opfer, das die Engine als bestes bewertet – genau so werden Partien entschieden.`;
-  if (cls === 'great') return `Starker Zug: ${d}. Es war praktisch der einzige Zug, der die Stellung hält bzw. den Vorteil wahrt.`;
+  if (cls === 'great') return `Großartiger Zug: ${d}. Es war praktisch der einzige Zug, der die Stellung hält bzw. den Vorteil wahrt.`;
   if (cls === 'best') return `Bester Zug: ${d}.`;
   if (cls === 'book') return `Theoriezug: ${d}.`;
   if (cls === 'excellent') return `Sehr guter Zug: ${d}.`;
