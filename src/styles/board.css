@@ -6,23 +6,23 @@
 .board-lightwood .cg-wrap cg-board { background-image: url('/assets/boards/lightwood.jpg'); }
 .board-minimal .cg-wrap cg-board { background-image: url('/assets/boards/minimal.jpg'); }
 /* flat colour boards */
-.board-green .cg-wrap cg-board { background-color: #779556; background-image: conic-gradient(#ebecd0 25%, #779556 0 50%, #ebecd0 0 75%, #779556 0); background-size: 25% 25%; }
-.board-brown .cg-wrap cg-board { background-color: #b58863; background-image: conic-gradient(#f0d9b5 25%, #b58863 0 50%, #f0d9b5 0 75%, #b58863 0); background-size: 25% 25%; }
-.board-blue .cg-wrap cg-board { background-color: #8ca2ad; background-image: conic-gradient(#dee3e6 25%, #8ca2ad 0 50%, #dee3e6 0 75%, #8ca2ad 0); background-size: 25% 25%; }
-.board-night .cg-wrap cg-board { background-color: #2b3443; background-image: conic-gradient(#6e7a8c 25%, #2b3443 0 50%, #6e7a8c 0 75%, #2b3443 0); background-size: 25% 25%; }
-.board-purple .cg-wrap cg-board { background-color: #8a7cc4; background-image: conic-gradient(#efeff3 25%, #8a7cc4 0 50%, #efeff3 0 75%, #8a7cc4 0); background-size: 25% 25%; }
-.board-bit8 .cg-wrap cg-board { background-color: #6aa045; background-image: conic-gradient(#f3f3f3 25%, #6aa045 0 50%, #f3f3f3 0 75%, #6aa045 0); background-size: 25% 25%; }
-.board-gold .cg-wrap cg-board { background-color: #cfa862; background-image: conic-gradient(#fbf8e6 25%, #cfa862 0 50%, #fbf8e6 0 75%, #cfa862 0); background-size: 25% 25%; }
-.board-coral .cg-wrap cg-board { background-color: #c0594a; background-image: conic-gradient(#f3dcc6 25%, #c0594a 0 50%, #f3dcc6 0 75%, #c0594a 0); background-size: 25% 25%; }
+.board-green .cg-wrap cg-board { background-color: #779556; background-image: conic-gradient(#779556 25%, #ebecd0 0 50%, #779556 0 75%, #ebecd0 0); background-size: 25% 25%; }
+.board-brown .cg-wrap cg-board { background-color: #b58863; background-image: conic-gradient(#b58863 25%, #f0d9b5 0 50%, #b58863 0 75%, #f0d9b5 0); background-size: 25% 25%; }
+.board-blue .cg-wrap cg-board { background-color: #8ca2ad; background-image: conic-gradient(#8ca2ad 25%, #dee3e6 0 50%, #8ca2ad 0 75%, #dee3e6 0); background-size: 25% 25%; }
+.board-night .cg-wrap cg-board { background-color: #2b3443; background-image: conic-gradient(#2b3443 25%, #6e7a8c 0 50%, #2b3443 0 75%, #6e7a8c 0); background-size: 25% 25%; }
+.board-purple .cg-wrap cg-board { background-color: #8a7cc4; background-image: conic-gradient(#8a7cc4 25%, #efeff3 0 50%, #8a7cc4 0 75%, #efeff3 0); background-size: 25% 25%; }
+.board-bit8 .cg-wrap cg-board { background-color: #6aa045; background-image: conic-gradient(#6aa045 25%, #f3f3f3 0 50%, #6aa045 0 75%, #f3f3f3 0); background-size: 25% 25%; }
+.board-gold .cg-wrap cg-board { background-color: #cfa862; background-image: conic-gradient(#cfa862 25%, #fbf8e6 0 50%, #cfa862 0 75%, #fbf8e6 0); background-size: 25% 25%; }
+.board-coral .cg-wrap cg-board { background-color: #c0594a; background-image: conic-gradient(#c0594a 25%, #f3dcc6 0 50%, #c0594a 0 75%, #f3dcc6 0); background-size: 25% 25%; }
 .board-ice .cg-wrap cg-board { background-image: url('/assets/boards/ice.jpg'); }
 .board-tournament .cg-wrap cg-board {
   background-color: #769656;
-  background-image: conic-gradient(#eeeed2 25%, #769656 0 50%, #eeeed2 0 75%, #769656 0);
+  background-image: conic-gradient(#769656 25%, #eeeed2 0 50%, #769656 0 75%, #eeeed2 0);
   background-size: 25% 25%;
 }
 .board-neon .cg-wrap cg-board {
   background-color: #0b0420;
-  background-image: conic-gradient(#251255 25%, #0b0420 0 50%, #251255 0 75%, #0b0420 0);
+  background-image: conic-gradient(#0b0420 25%, #251255 0 50%, #0b0420 0 75%, #251255 0);
   background-size: 25% 25%;
   box-shadow: inset 0 0 40px rgba(34, 211, 238, 0.25);
 }
@@ -45,17 +45,52 @@ cg-board square.hint-from { background-color: rgba(56, 189, 248, 0.4); }
 .cg-wrap piece.ghost { opacity: 0.3; }
 .cg-wrap piece.fading { opacity: 0.5; }
 
-/* coordinates */
-/* lowercase file letters */
+/* coordinates – chess.com style: ranks in the top-left corner of the left file,
+   files in the bottom-right corner of the bottom rank, coloured in the opposite square colour */
+.board-shell { --coord-on-light: #8a6a4f; --coord-on-dark: #f0dfc6; }
+.board-wood { --coord-on-light: #5c4d46; --coord-on-dark: #ecd3b2; }
+.board-marble { --coord-on-light: #545659; --coord-on-dark: #edede9; }
+.board-midnight { --coord-on-light: #1f2730; --coord-on-dark: #a9bccc; }
+.board-lightwood { --coord-on-light: #6f6043; --coord-on-dark: #f0dfc3; }
+.board-minimal { --coord-on-light: #51504c; --coord-on-dark: #f1ede4; }
+.board-ice { --coord-on-light: #3f6688; --coord-on-dark: #ffffff; }
+.board-ice .cg-wrap coords coord, .board-neon .cg-wrap coords coord, .board-midnight .cg-wrap coords coord { text-shadow: 0 0 3px rgba(0, 0, 0, 0.45); }
+.board-green, .board-tournament { --coord-on-light: #739552; --coord-on-dark: #ebecd0; }
+.board-brown { --coord-on-light: #b58863; --coord-on-dark: #f0d9b5; }
+.board-blue { --coord-on-light: #6f8794; --coord-on-dark: #dee3e6; }
+.board-night { --coord-on-light: #232b38; --coord-on-dark: #aab5c6; }
+.board-purple { --coord-on-light: #7b6cb8; --coord-on-dark: #efeff3; }
+.board-bit8 { --coord-on-light: #5a8d39; --coord-on-dark: #f3f3f3; }
+.board-gold { --coord-on-light: #a98340; --coord-on-dark: #fbf8e6; }
+.board-coral { --coord-on-light: #b0493b; --coord-on-dark: #f3dcc6; }
+.board-neon { --coord-on-light: #67e8f9; --coord-on-dark: #f0abfc; }
+
+.cg-wrap coords { font-family: 'Inter', system-ui, sans-serif; font-weight: 700; opacity: 1; }
 .cg-wrap coords.files { text-transform: none; }
-.cg-wrap coords { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: clamp(8px, 1.4vw, 11px); opacity: 0.85; }
-.cg-wrap coords coord { color: rgba(255, 255, 255, 0.85); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
-.board-lightwood .cg-wrap coords coord, .board-minimal .cg-wrap coords coord, .board-tournament .cg-wrap coords coord { color: rgba(20, 20, 20, 0.75); text-shadow: none; }
-.coords-outside .cg-wrap coords.ranks { left: -16px; }
-.coords-outside .cg-wrap coords.files { bottom: -18px; left: 0; text-align: center; }
-.coords-outside .cg-wrap coords.files coord { text-align: center; }
-.coords-outside .cg-wrap coords coord { color: var(--text-2); text-shadow: none; }
-.coords-outside .board-frame { padding: 20px 10px 22px 22px; }
+.cg-wrap coords coord { flex: 1 1 0; min-width: 0; min-height: 0; line-height: 1; transform: none; }
+
+/* inside: on the squares, like chess.com */
+.coords-inside .cg-wrap coords { font-size: clamp(9px, 3.2cqw, 17px); z-index: 2; }
+.coords-inside .cg-wrap coords.ranks { left: 0; top: 0; width: 12.5%; height: 100%; flex-flow: column-reverse; align-items: stretch; }
+.coords-inside .cg-wrap coords.ranks.black { flex-flow: column; }
+.coords-inside .cg-wrap coords.ranks coord { display: flex; align-items: flex-start; justify-content: flex-start; padding: 3.5% 0 0 5%; }
+.coords-inside .cg-wrap coords.files { left: 0; bottom: 0; top: auto; width: 100%; height: 12.5%; flex-flow: row; }
+.coords-inside .cg-wrap coords.files.black { flex-flow: row-reverse; }
+.coords-inside .cg-wrap coords.files coord { display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 4% 3% 0; }
+/* square colour under each label: white view a1 is dark, black view h8 / a8 corner logic */
+.coords-inside .cg-wrap coords coord:nth-child(odd) { color: var(--coord-on-dark); }
+.coords-inside .cg-wrap coords coord:nth-child(even) { color: var(--coord-on-light); }
+.coords-inside .cg-wrap coords.black coord:nth-child(odd) { color: var(--coord-on-light); }
+.coords-inside .cg-wrap coords.black coord:nth-child(even) { color: var(--coord-on-dark); }
+
+/* outside: next to the board */
+.coords-outside .cg-wrap coords { font-size: clamp(9px, 2.4cqw, 13px); }
+.coords-outside .cg-wrap coords coord { color: var(--text-2); display: flex; align-items: center; justify-content: center; }
+.coords-outside .cg-wrap coords.ranks { left: -18px; top: 0; width: 14px; height: 100%; flex-flow: column-reverse; }
+.coords-outside .cg-wrap coords.ranks.black { flex-flow: column; }
+.coords-outside .cg-wrap coords.files { left: 0; bottom: -18px; top: auto; width: 100%; height: 16px; flex-flow: row; }
+.coords-outside .cg-wrap coords.files.black { flex-flow: row-reverse; }
+.coords-outside .board-frame { padding: 10px 10px 24px 26px; }
 
 /* Photo piece sets: sprites are pre-scaled like chess.com (king ~97% of the square,
    pawn ~70%, standing on the lower edge, centred). Fill the square, no stretching. */

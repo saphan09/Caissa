@@ -134,3 +134,9 @@ Getestet = Unit-Tests grün **und** im echten Browser (Chrome headless, Playwrig
 
 - `npm test` → 42 Tests grün (Eröffnungsdaten legal, Pläne/Positionen gültig, PGN-Import/Export, Klassifizierung, Motiv-Erkennung, Endspiele, Taktikaufgaben legal).
 - Browser-QA: `npm run build && npx vite preview --port 4173`, dann `node tools/qa-flows.mjs` (Spielen, Eröffnungskurs, Taktik, Editor, Trainer, Hell-Modus) und `node tools/qa-analysis.mjs` (PGN-Import → Stockfish-Analyse). Zuletzt: alle grün, keine Konsolenfehler.
+
+## Koordinaten am Brett (15.12.2026) – erledigt
+- Fehler: Die Buchstaben a–h waren um ein Feld nach rechts verschoben (chessground-Standardlayout mit 24px Versatz), außerdem hatten alle einfarbigen Bretter (Grün, Braun, Blaugrau, Nachtblau, Lila, 8-Bit, Gold, Koralle, Turnier, Neon) vertauschte Feldfarben (a1 war hell statt dunkel).
+- Neu: Koordinaten wie bei chess.com – Zahlen oben links in der a-Linie, Buchstaben unten rechts in der 1. Reihe, jeweils in der Gegenfarbe des Feldes (pro Brett eigene Farben), Größe passt sich dem Brett an. Gilt auch für gedrehtes Brett und für „Außen“.
+- Feldfarben korrigiert (a1 dunkel, h1 hell), auch in den Vorschau-Kacheln unter Design.
+- QA: tools/qa-coords.mjs (jede Beschriftung liegt auf ihrem Feld, alle Bretter, innen/außen), tools/qa-coords-black.mjs.
