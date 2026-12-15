@@ -106,6 +106,15 @@ Getestet = Unit-Tests grün **und** im echten Browser (Chrome headless, Playwrig
 - [x] Klassifizierungstabelle: jede Zahl ist antippbar und springt zum Zug, mehrmals tippen = nächster Zug dieser Art; auch „Verpasste Gewinne“. Am Handy scrollt die Seite zum Brett.
 - QA: `node tools/qa-review.mjs <partie.pgn>` (Desktop) und `tools/qa-review-mobile.mjs`.
 
+## Änderung 15.12.2026, 22:15 (Designs & Speichern)
+
+- [x] 5 neue Vektor-Figurensätze in voller Feldgröße: Neo (Maestro), Merida, Cardinal, Staunty, Chessnut (offene Lizenzen von lichess, siehe LICENSE; Maestro/Cardinal/Staunty nur nicht-kommerziell).
+- [x] 9 neue Bretter: Grün, Braun klassisch, Eismeer, Blaugrau, Nachtblau, Lila, 8-Bit Grün, Gold & Creme, Koralle.
+- [x] Original-Artwork von chess.com wurde bewusst NICHT kopiert (urheberrechtlich geschützt); Farben/Formen sind ähnlich, aber eigene bzw. frei lizenzierte Grafiken.
+- [x] Speicher-Bug behoben: Ein zweiter, älterer CAISSA-Tab konnte beim Speichern seine alten Werte zurückschreiben. Store liest jetzt vor jedem Schreiben neu und synchronisiert Tabs (`storage`-Event); dazu `navigator.storage.persist()`.
+- [x] „Meine Designs“: Kombination aus Brett, Figuren, Oberfläche benennen, speichern, anwenden, löschen; im Backup enthalten.
+- QA: `node tools/qa-designs.mjs`.
+
 ## Private Vorschau
 
 - Stand 15.12.2026, 17:47 (Version 3, Figuren dicker & mittig, Import-Fallback; 20:17 Uhr): https://claude.ai/artifact/H6oYpmKuaNbqnCg7jRvYVb (privat, nur für dich sichtbar; Build aus `dist/`).

@@ -12,6 +12,10 @@ import 'chessground/assets/chessground.base.css';
 import './styles/theme.css';
 import './styles/board.css';
 import './styles/pieces.css';
+import './styles/pieces-svg.css';
 import App from './App.jsx';
+import { requestPersistentStorage } from './lib/store.js';
+
+requestPersistentStorage();
 
 createRoot(document.getElementById('root')).render(<App />);

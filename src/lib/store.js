@@ -4,25 +4,44 @@ import { useSyncExternalStore } from 'react';
 const PREFIX = 'caissa:';
 
 export function createStore(key, defaults) {
-  let state;
-  try {
-    const raw = localStorage.getItem(PREFIX + key);
-    state = raw ? { ...defaults, ...JSON.parse(raw) } : { ...defaults };
-  } catch {
-    state = { ...defaults };
-  }
+  const read = () => {
+    try {
+      const raw = localStorage.getItem(PREFIX + key);
+      return raw ? { ...defaults, ...JSON.parse(raw) } : null;
+    } catch {
+      return null;
+    }
+  };
+  let state = read() || { ...defaults };
   const subs = new Set();
+  const notify = () => subs.forEach((f) => f());
   const store = {
     get: () => state,
     set(patch) {
-      state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
-      try { localStorage.setItem(PREFIX + key, JSON.stringify(state)); } catch { /* quota */ }
-      subs.forEach((f) => f());
+      // Start from what is stored right now: another open CAISSA tab may have saved newer
+      // values, and writing our older copy back would silently undo them.
+      const base = read() || state;
+      state = { ...base, ...(typeof patch === 'function' ? patch(base) : patch) };
+      try { localStorage.setItem(PREFIX + key, JSON.stringify(state)); } catch { /* quota or private mode */ }
+      notify();
     },
     reset() { state = { ...defaults }; store.set({}); },
     subscribe(f) { subs.add(f); return () => subs.delete(f); },
   };
+  // keep every open tab in sync
+  if (typeof window !== 'undefined') {
+    window.addEventListener('storage', (e) => {
+      if (e.key !== PREFIX + key) return;
+      const next = read();
+      if (next) { state = next; notify(); }
+    });
+  }
   return store;
+}
+
+/** Ask the browser to keep CAISSA's data even when storage gets tight (Safari/Chrome may otherwise evict it). */
+export function requestPersistentStorage() {
+  try { navigator.storage?.persist?.(); } catch { /* not supported */ }
 }
 
 export function useStore(store, selector = (s) => s) {
@@ -69,3 +88,7 @@ export function streakDays(activity) {
   while (activity[d.toISOString().slice(0, 10)]) { n++; d.setDate(d.getDate() - 1); }
   return n;
 }
+
+/** Saved board/piece/theme combinations ("Meine Designs") */
+export const designs = createStore('designs', { list: [] });
+export const DESIGN_KEYS = ['board', 'pieces', 'uiTheme', 'lastDarkTheme', 'coords', 'pieceShadow'];

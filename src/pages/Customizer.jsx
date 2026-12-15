@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Board, { pieceUrl } from '../components/Board.jsx';
-import { Switch } from '../components/ui.jsx';
-import { settings, useStore } from '../lib/store.js';
+import { Switch, toast } from '../components/ui.jsx';
+import { settings, designs, DESIGN_KEYS, useStore } from '../lib/store.js';
 import { soundForMove } from '../lib/sound.js';
 
 export const BOARDS = [
@@ -10,6 +10,15 @@ export const BOARDS = [
   { id: 'marble', name: 'Elegant Marble', img: 'boards/marble.jpg' },
   { id: 'midnight', name: 'Midnight', img: 'boards/midnight.jpg' },
   { id: 'minimal', name: 'Minimalist', img: 'boards/minimal.jpg' },
+  { id: 'green', name: 'Grün', css: 'conic-gradient(#ebecd0 25%, #779556 0 50%, #ebecd0 0 75%, #779556 0) 0 0/50% 50%' },
+  { id: 'brown', name: 'Braun klassisch', css: 'conic-gradient(#f0d9b5 25%, #b58863 0 50%, #f0d9b5 0 75%, #b58863 0) 0 0/50% 50%' },
+  { id: 'ice', name: 'Eismeer', img: 'boards/ice.jpg' },
+  { id: 'blue', name: 'Blaugrau', css: 'conic-gradient(#dee3e6 25%, #8ca2ad 0 50%, #dee3e6 0 75%, #8ca2ad 0) 0 0/50% 50%' },
+  { id: 'night', name: 'Nachtblau', css: 'conic-gradient(#6e7a8c 25%, #2b3443 0 50%, #6e7a8c 0 75%, #2b3443 0) 0 0/50% 50%' },
+  { id: 'purple', name: 'Lila', css: 'conic-gradient(#efeff3 25%, #8a7cc4 0 50%, #efeff3 0 75%, #8a7cc4 0) 0 0/50% 50%' },
+  { id: 'bit8', name: '8-Bit Grün', css: 'conic-gradient(#f3f3f3 25%, #6aa045 0 50%, #f3f3f3 0 75%, #6aa045 0) 0 0/50% 50%' },
+  { id: 'gold', name: 'Gold & Creme', css: 'conic-gradient(#fbf8e6 25%, #cfa862 0 50%, #fbf8e6 0 75%, #cfa862 0) 0 0/50% 50%' },
+  { id: 'coral', name: 'Koralle', css: 'conic-gradient(#f3dcc6 25%, #c0594a 0 50%, #f3dcc6 0 75%, #c0594a 0) 0 0/50% 50%' },
   { id: 'tournament', name: 'Turnier Grün', css: 'conic-gradient(#eeeed2 25%, #769656 0 50%, #eeeed2 0 75%, #769656 0) 0 0/50% 50%' },
   { id: 'neon', name: 'Cyber Neon', css: 'conic-gradient(#251255 25%, #0b0420 0 50%, #251255 0 75%, #0b0420 0) 0 0/50% 50%' },
 ];
@@ -19,6 +28,11 @@ export const PIECES = [
   { id: 'marble', name: 'Elegant Marble', photo: true },
   { id: 'minimal', name: 'Modern Minimalist', photo: true },
   { id: 'collector', name: 'Premium Collector', photo: true },
+  { id: 'maestro', name: 'Neo (Maestro)', svg: true },
+  { id: 'merida', name: 'Merida', svg: true },
+  { id: 'cardinal', name: 'Cardinal', svg: true },
+  { id: 'staunty', name: 'Staunty', svg: true },
+  { id: 'chessnut', name: 'Chessnut', svg: true },
   { id: 'classic', name: 'Klassisch 2D (Vektor)', photo: false },
   { id: 'cyber', name: 'Futuristic Cyber', photo: false },
 ];
@@ -45,6 +59,7 @@ export default function Customizer() {
         </div>
       </div>
       <div className="stack-16">
+        <MyDesigns s={s} />
         <div className="card stack">
           <h3>Schachbrett</h3>
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 10 }}>
@@ -62,7 +77,7 @@ export default function Customizer() {
             {PIECES.map((p) => (
               <button key={p.id} className={`swatch ${s.pieces === p.id ? 'active' : ''}`} onClick={() => settings.set({ pieces: p.id })}>
                 <div style={{ display: 'flex', justifyContent: 'center', gap: 2, padding: '8px 4px', background: 'var(--card-hover)' }}>
-                  {p.photo ? ['wK', 'wN', 'bQ'].map((k) => <img key={k} src={pieceUrl(p.id, k[0], k[1].toLowerCase())} alt="" style={{ width: 30, height: 30 }} />) : <span style={{ fontSize: 26, filter: p.id === 'cyber' ? 'drop-shadow(0 0 4px #22d3ee)' : undefined }}>♔♘♛</span>}
+                  {p.photo || p.svg ? ['wK', 'wN', 'bQ'].map((k) => <img key={k} src={p.svg ? `./assets/pieces-svg/${p.id}/${k}.svg` : pieceUrl(p.id, k[0], k[1].toLowerCase())} alt="" style={{ width: 30, height: 30 }} />) : <span style={{ fontSize: 26, filter: p.id === 'cyber' ? 'drop-shadow(0 0 4px #22d3ee)' : undefined }}>♔♘♛</span>}
                 </div>
                 <div className="sw-label">{p.name}</div>
               </button>
@@ -94,6 +109,59 @@ export default function Customizer() {
           <div className="toggle" style={{ borderBottom: 0 }}><span>Animationsdauer: {s.animation} ms</span><input type="range" min="0" max="500" step="20" value={s.animation} style={{ maxWidth: 200 }} onChange={(e) => settings.set({ animation: +e.target.value })} /></div>
         </div>
       </div>
+    </div>
+  );
+}
+
+const nameOf = (list, id) => list.find((x) => x.id === id)?.name || id;
+
+/** "Meine Designs": save the current board + pieces + surface as a named design and re-apply it later. */
+function MyDesigns({ s }) {
+  const d = useStore(designs);
+  const [name, setName] = useState('');
+  const save = () => {
+    const n = name.trim() || `Design ${d.list.length + 1}`;
+    const entry = { id: Date.now().toString(36), name: n };
+    DESIGN_KEYS.forEach((k) => { entry[k] = s[k]; });
+    designs.set({ list: [...d.list.filter((x) => x.name !== n), entry] });
+    setName('');
+    toast(`„${n}“ gespeichert`, 'good');
+  };
+  const apply = (x) => {
+    const patch = {};
+    DESIGN_KEYS.forEach((k) => { if (x[k] !== undefined) patch[k] = x[k]; });
+    settings.set(patch);
+    toast(`„${x.name}“ aktiviert`, 'good');
+  };
+  const isActive = (x) => DESIGN_KEYS.every((k) => x[k] === undefined || x[k] === s[k]);
+  return (
+    <div className="card stack">
+      <div className="row between">
+        <h3>Meine Designs</h3>
+        <span className="tiny faint">Jede Auswahl wird sofort auf diesem Gerät gespeichert.</span>
+      </div>
+      <div className="row" style={{ gap: 8 }}>
+        <input className="input" style={{ flex: 1, minWidth: 160 }} value={name} onChange={(e) => setName(e.target.value)} placeholder="Name, z. B. Turnier-Look" onKeyDown={(e) => e.key === 'Enter' && save()} />
+        <button className="btn primary" onClick={save}>Aktuelles Design speichern</button>
+      </div>
+      {d.list.length === 0 ? (
+        <div className="small muted">Noch keine gespeicherten Designs. Stell Brett, Figuren und Oberfläche ein und speichere die Kombination hier.</div>
+      ) : (
+        <div className="stack" style={{ gap: 8 }}>
+          {d.list.map((x) => (
+            <div key={x.id} className={`design-row ${isActive(x) ? 'active' : ''}`}>
+              <div style={{ minWidth: 0 }}>
+                <strong>{x.name}</strong>
+                <div className="tiny faint">{nameOf(BOARDS, x.board)} · {nameOf(PIECES, x.pieces)} · {nameOf(UI_THEMES, x.uiTheme)}</div>
+              </div>
+              <div className="row" style={{ gap: 6 }}>
+                {isActive(x) ? <span className="badge teal">aktiv</span> : <button className="btn sm" onClick={() => apply(x)}>Anwenden</button>}
+                <button className="btn sm ghost danger" onClick={() => designs.set({ list: d.list.filter((y) => y.id !== x.id) })} title="Design löschen">✕</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

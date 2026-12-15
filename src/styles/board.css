@@ -5,6 +5,16 @@
 .board-midnight .cg-wrap cg-board { background-image: url('/assets/boards/midnight.jpg'); }
 .board-lightwood .cg-wrap cg-board { background-image: url('/assets/boards/lightwood.jpg'); }
 .board-minimal .cg-wrap cg-board { background-image: url('/assets/boards/minimal.jpg'); }
+/* flat colour boards */
+.board-green .cg-wrap cg-board { background-color: #779556; background-image: conic-gradient(#ebecd0 25%, #779556 0 50%, #ebecd0 0 75%, #779556 0); background-size: 25% 25%; }
+.board-brown .cg-wrap cg-board { background-color: #b58863; background-image: conic-gradient(#f0d9b5 25%, #b58863 0 50%, #f0d9b5 0 75%, #b58863 0); background-size: 25% 25%; }
+.board-blue .cg-wrap cg-board { background-color: #8ca2ad; background-image: conic-gradient(#dee3e6 25%, #8ca2ad 0 50%, #dee3e6 0 75%, #8ca2ad 0); background-size: 25% 25%; }
+.board-night .cg-wrap cg-board { background-color: #2b3443; background-image: conic-gradient(#6e7a8c 25%, #2b3443 0 50%, #6e7a8c 0 75%, #2b3443 0); background-size: 25% 25%; }
+.board-purple .cg-wrap cg-board { background-color: #8a7cc4; background-image: conic-gradient(#efeff3 25%, #8a7cc4 0 50%, #efeff3 0 75%, #8a7cc4 0); background-size: 25% 25%; }
+.board-bit8 .cg-wrap cg-board { background-color: #6aa045; background-image: conic-gradient(#f3f3f3 25%, #6aa045 0 50%, #f3f3f3 0 75%, #6aa045 0); background-size: 25% 25%; }
+.board-gold .cg-wrap cg-board { background-color: #cfa862; background-image: conic-gradient(#fbf8e6 25%, #cfa862 0 50%, #fbf8e6 0 75%, #cfa862 0); background-size: 25% 25%; }
+.board-coral .cg-wrap cg-board { background-color: #c0594a; background-image: conic-gradient(#f3dcc6 25%, #c0594a 0 50%, #f3dcc6 0 75%, #c0594a 0); background-size: 25% 25%; }
+.board-ice .cg-wrap cg-board { background-image: url('/assets/boards/ice.jpg'); }
 .board-tournament .cg-wrap cg-board {
   background-color: #769656;
   background-image: conic-gradient(#eeeed2 25%, #769656 0 50%, #eeeed2 0 75%, #769656 0);

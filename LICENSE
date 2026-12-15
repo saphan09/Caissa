@@ -8,3 +8,9 @@ License, or (at your option) any later version. See https://www.gnu.org/licenses
 Bundled third-party components: Stockfish (GPL-3.0, see public/engine/COPYING.txt),
 Chessground (GPL-3.0), chess.js (BSD-2-Clause), React (MIT), idb-keyval (Apache-2.0),
 fonts via @fontsource (SIL OFL 1.1).
+
+Additional piece sets (public/assets/pieces-svg/, taken from the lichess project, github.com/lichess-org/lila):
+- maestro, cardinal, staunty – by sadsnake1, CC BY-NC-SA 4.0 (non-commercial only; replace before any paid use)
+- merida – Armando Hernandez Marroquin, GPLv2+
+- chessnut – Alexis Luengas, Apache License 2.0
+Board "Eismeer" (public/assets/boards/ice.jpg) is a recoloured version of the user's own marble board.

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { settings, progress, useStore } from '../lib/store.js';
+import { settings, progress, designs, useStore } from '../lib/store.js';
 import { allGames, clearGames, saveGames } from '../lib/db.js';
 import { downloadText, exportPgn } from '../lib/pgn.js';
 import { toast, askConfirm } from '../components/ui.jsx';
@@ -11,7 +11,7 @@ export default function SettingsPage() {
 
   async function backup() {
     const games = await allGames();
-    downloadText(`caissa-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'CAISSA', version: 1, settings: settings.get(), progress: progress.get(), games }), 'application/json');
+    downloadText(`caissa-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'CAISSA', version: 1, settings: settings.get(), progress: progress.get(), designs: designs.get(), games }), 'application/json');
   }
   async function restore(file) {
     try {
@@ -19,6 +19,7 @@ export default function SettingsPage() {
       if (data.app !== 'CAISSA') throw new Error('Keine CAISSA-Sicherung');
       settings.set(data.settings || {});
       progress.set(data.progress || {});
+      if (data.designs) designs.set(data.designs);
       const n = await saveGames(data.games || []);
       toast(`Sicherung geladen (${n} Partien)`, 'good');
     } catch (e) { toast(`Fehler: ${e.message}`, 'bad'); }
