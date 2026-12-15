@@ -96,7 +96,7 @@ Getestet = Unit-Tests grün **und** im echten Browser (Chrome headless, Playwrig
 - [x] Figuren nach Vergleich mit chess.com-Video neu skaliert: vertikal mittig, 70–86 % der Feldhöhe, horizontal 1,2–1,4× verbreitert („dicker“), Skript `tools/piece-sprites/cut-pieces.py`.
 - [x] Chess.com-Import: Code mit echtem Konto live geprüft (100 Partien, Farbe korrekt erkannt; `NODE_USE_ENV_PROXY=1 node tools/cc-test.mjs <name>`). Ursache für „Load failed“: Die Claude-Vorschau verbietet Verbindungen zu fremden Servern.
 - [x] Fallback, wenn der Abruf blockiert ist: Links auf die offiziellen Monats-PGNs + Datei-Upload/Einfügen direkt im Chess.com-Tab (`tools/qa-import.mjs` prüft das mit blockierter API: 209 Partien importiert).
-- [ ] Echtes Hosting (z. B. GitHub Pages), damit der Ein-Klick-Abruf auch für die Nutzerin/den Nutzer funktioniert – braucht GitHub-Verbindung bzw. Hosting-Entscheidung.
+- [x] Hosting auf GitHub Pages: Repo github.com/saphan09/caissa, Live-Seite https://saphan09.github.io/caissa/ . Jeder Push auf `main` testet, baut und veröffentlicht automatisch (`.github/workflows/pages.yml`).
 
 ## Private Vorschau
 
