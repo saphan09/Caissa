@@ -12,6 +12,7 @@ export const BOARDS = [
   { id: 'minimal', name: 'Minimalist', img: 'boards/minimal.jpg' },
   { id: 'green', name: 'Grün', css: 'conic-gradient(#779556 25%, #ebecd0 0 50%, #779556 0 75%, #ebecd0 0) 0 0/50% 50%' },
   { id: 'brown', name: 'Braun klassisch', css: 'conic-gradient(#b58863 25%, #f0d9b5 0 50%, #b58863 0 75%, #f0d9b5 0) 0 0/50% 50%' },
+  { id: 'mahogany', name: 'Mahagoni Turnier', img: 'boards/mahogany.jpg' },
   { id: 'ice', name: 'Eismeer', img: 'boards/ice.jpg' },
   { id: 'blue', name: 'Blaugrau', css: 'conic-gradient(#8ca2ad 25%, #dee3e6 0 50%, #8ca2ad 0 75%, #dee3e6 0) 0 0/50% 50%' },
   { id: 'night', name: 'Nachtblau', css: 'conic-gradient(#2b3443 25%, #6e7a8c 0 50%, #2b3443 0 75%, #6e7a8c 0) 0 0/50% 50%' },

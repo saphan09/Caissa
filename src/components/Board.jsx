@@ -151,7 +151,7 @@ export default function Board({
   }, []);
 
   const photo = PIECE_SET_IS_PHOTO(s.pieces);
-  const frameCls = { midnight: 'frame-midnight', marble: 'frame-marble', lightwood: 'frame-light', minimal: 'frame-light', neon: 'frame-neon' }[s.board] || '';
+  const frameCls = { midnight: 'frame-midnight', marble: 'frame-marble', lightwood: 'frame-light', minimal: 'frame-light', neon: 'frame-neon', mahogany: 'frame-mahogany' }[s.board] || '';
   const sizeCls = size === 'small' ? 'small' : size === 'mini' ? 'mini' : '';
 
   return (

@@ -144,3 +144,8 @@ Getestet = Unit-Tests grün **und** im echten Browser (Chrome headless, Playwrig
 ## Kein Springen beim Spielen + Koordinaten außen (15.12.2026) – erledigt
 - Fehler (Video vom Nutzer): Nach jedem Zug gegen Stockfish sprang die Seite nach unten zur Zugliste. Ursache: `scrollIntoView` in MoveList (src/components/ui.jsx) scrollte die ganze Seite. Jetzt scrollt nur die Zugliste selbst. Vorher/Nachher mit tools/qa-play-scroll.mjs geprüft (alt: 37px Sprung, neu: 0px).
 - Koordinaten stehen jetzt standardmäßig außerhalb des Bretts („Außen“), damit die Buchstaben nie in den Figuren stehen. Bestehende Einstellungen werden einmalig umgestellt (Flag coordsV2); „Innen“ bleibt unter Design wählbar.
+
+## Brett „Mahagoni Turnier“ (16.12.2026) – erledigt
+- Neues Brett nach Nutzer-Screenshot: helle Birke / rotbraune Maserungsfelder (public/assets/boards/mahogany.jpg, selbst erzeugt), dunkelroter Maserrahmen (burl.jpg).
+- Koordinaten (a–h unten, 1–8 links) stehen bei diesem Brett immer auf dem Rahmen, in heller Schrift, mittig unter/neben jedem Feld (Innen- und Außen-Einstellung).
+- Figuren wie im Bild: „Klassisch 2D (Vektor)“. QA: tools/qa-mahogany.mjs.

@@ -14,6 +14,7 @@
 .board-bit8 .cg-wrap cg-board { background-color: #6aa045; background-image: conic-gradient(#6aa045 25%, #f3f3f3 0 50%, #6aa045 0 75%, #f3f3f3 0); background-size: 25% 25%; }
 .board-gold .cg-wrap cg-board { background-color: #cfa862; background-image: conic-gradient(#cfa862 25%, #fbf8e6 0 50%, #cfa862 0 75%, #fbf8e6 0); background-size: 25% 25%; }
 .board-coral .cg-wrap cg-board { background-color: #c0594a; background-image: conic-gradient(#c0594a 25%, #f3dcc6 0 50%, #c0594a 0 75%, #f3dcc6 0); background-size: 25% 25%; }
+.board-mahogany .cg-wrap cg-board { background-image: url('/assets/boards/mahogany.jpg'); }
 .board-ice .cg-wrap cg-board { background-image: url('/assets/boards/ice.jpg'); }
 .board-tournament .cg-wrap cg-board {
   background-color: #769656;
@@ -63,6 +64,7 @@ cg-board square.hint-from { background-color: rgba(56, 189, 248, 0.4); }
 .board-bit8 { --coord-on-light: #5a8d39; --coord-on-dark: #f3f3f3; }
 .board-gold { --coord-on-light: #a98340; --coord-on-dark: #fbf8e6; }
 .board-coral { --coord-on-light: #b0493b; --coord-on-dark: #f3dcc6; }
+.board-mahogany { --coord-on-light: #7a2f14; --coord-on-dark: #f2e4c6; }
 .board-neon { --coord-on-light: #67e8f9; --coord-on-dark: #f0abfc; }
 
 .cg-wrap coords { font-family: 'Inter', system-ui, sans-serif; font-weight: 700; opacity: 1; }
@@ -102,3 +104,13 @@ cg-board square.hint-from { background-color: rgba(56, 189, 248, 0.4); }
 .pieces-cyber .cg-wrap piece.black { filter: drop-shadow(0 0 4px #f0abfc) drop-shadow(0 0 1px #f0abfc) invert(0.1); }
 
 /* arrows/circles brushes colour override is via chessground config */
+
+/* Mahagoni: coordinates always sit on the dark-red burl frame, like a tournament board */
+.board-mahogany .cg-wrap coords { font-size: clamp(9px, 2.6cqw, 13px); }
+.board-mahogany .cg-wrap coords coord { color: #efd6c2 !important; display: flex; align-items: center; justify-content: center; text-shadow: 0 1px 1px rgba(0,0,0,.5); }
+.board-mahogany .cg-wrap coords.ranks { left: -17px; top: 0; width: 14px; height: 100%; flex-flow: column-reverse; }
+.board-mahogany .cg-wrap coords.ranks.black { flex-flow: column; }
+.board-mahogany .cg-wrap coords.files { left: 0; bottom: -18px; top: auto; width: 100%; height: 16px; flex-flow: row; }
+.board-mahogany .cg-wrap coords.files.black { flex-flow: row-reverse; }
+.board-mahogany .board-frame { padding: 12px 12px 26px 28px; }
+@media (max-width: 560px) { .board-mahogany .board-frame { padding: 8px 8px 22px 22px; } }
