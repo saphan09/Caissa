@@ -155,7 +155,7 @@ export default function Board({
   const sizeCls = size === 'small' ? 'small' : size === 'mini' ? 'mini' : '';
 
   return (
-    <div className={`board-shell ${sizeCls} board-${s.board} pieces-${s.pieces} ${photo ? 'photo-set' : ''} ${photo && s.pieceShadow ? 'pieces-3d' : 'pieces-flat'} coords-${s.coords}`}>
+    <div className={`board-shell ${sizeCls} board-${s.board} pieces-${s.pieces} ${photo ? 'photo-set' : ''} ${photo && s.pieceShadow ? 'pieces-3d' : 'pieces-flat'} coords-${s.coords === 'none' ? 'none' : 'outside'}`}>
       <div className={`board-frame ${frameCls} ${size === 'mini' ? 'flat' : ''}`}>
         <div className="board-square">
           <div ref={el} />

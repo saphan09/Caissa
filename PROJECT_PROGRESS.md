@@ -149,3 +149,7 @@ Getestet = Unit-Tests grün **und** im echten Browser (Chrome headless, Playwrig
 - Neues Brett nach Nutzer-Screenshot: helle Birke / rotbraune Maserungsfelder (public/assets/boards/mahogany.jpg, selbst erzeugt), dunkelroter Maserrahmen (burl.jpg).
 - Koordinaten (a–h unten, 1–8 links) stehen bei diesem Brett immer auf dem Rahmen, in heller Schrift, mittig unter/neben jedem Feld (Innen- und Außen-Einstellung).
 - Figuren wie im Bild: „Klassisch 2D (Vektor)“. QA: tools/qa-mahogany.mjs.
+
+## Koordinaten auf dem Rahmen bei ALLEN Brettern (16.12.2026) – erledigt
+- Nutzerwunsch: Zahlen/Buchstaben bei jedem Brett wie bei „Mahagoni Turnier“. Jetzt stehen a–h unten und 1–8 links immer mittig zu Feld/Reihe auf dem Rahmen (helle Schrift, auf hellen Rahmen dunkle Schrift). Der alte Modus „Innen“ ist entfernt (Einstellung: An / Aus); gespeicherte „inside“-Werte werden wie „An“ behandelt. Mini-Bretter zeigen keine Koordinaten.
+- QA: tools/qa-mahogany.mjs <brett…> (Handy + Desktop, alle getesteten Bretter bestanden).

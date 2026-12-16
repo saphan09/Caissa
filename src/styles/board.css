@@ -105,12 +105,19 @@ cg-board square.hint-from { background-color: rgba(56, 189, 248, 0.4); }
 
 /* arrows/circles brushes colour override is via chessground config */
 
-/* Mahagoni: coordinates always sit on the dark-red burl frame, like a tournament board */
-.board-mahogany .cg-wrap coords { font-size: clamp(9px, 2.6cqw, 13px); }
-.board-mahogany .cg-wrap coords coord { color: #efd6c2 !important; display: flex; align-items: center; justify-content: center; text-shadow: 0 1px 1px rgba(0,0,0,.5); }
-.board-mahogany .cg-wrap coords.ranks { left: -17px; top: 0; width: 14px; height: 100%; flex-flow: column-reverse; }
-.board-mahogany .cg-wrap coords.ranks.black { flex-flow: column; }
-.board-mahogany .cg-wrap coords.files { left: 0; bottom: -18px; top: auto; width: 100%; height: 16px; flex-flow: row; }
-.board-mahogany .cg-wrap coords.files.black { flex-flow: row-reverse; }
-.board-mahogany .board-frame { padding: 12px 12px 26px 28px; }
-@media (max-width: 560px) { .board-mahogany .board-frame { padding: 8px 8px 22px 22px; } }
+/* All boards: coordinates sit on the frame around the board (a–h below, 1–8 on the left),
+   each label centred on its file/rank, like a tournament board. */
+.board-shell:not(.mini) .cg-wrap coords { font-size: clamp(9px, 2.6cqw, 13px); font-family: 'Inter', system-ui, sans-serif; font-weight: 700; opacity: 1; }
+.board-shell:not(.mini) .cg-wrap coords coord { color: #efe3d3 !important; display: flex; align-items: center; justify-content: center; text-shadow: 0 1px 1px rgba(0,0,0,.45); transform: none; padding: 0; }
+.board-shell:not(.mini) .cg-wrap coords.files coord { text-transform: none; }
+.board-shell:not(.mini) .cg-wrap coords.ranks { left: -17px; top: 0; width: 14px; height: 100%; flex-flow: column-reverse; align-items: stretch; z-index: 1; }
+.board-shell:not(.mini) .cg-wrap coords.ranks.black { flex-flow: column; }
+.board-shell:not(.mini) .cg-wrap coords.files { left: 0; bottom: -18px; top: auto; width: 100%; height: 16px; flex-flow: row; z-index: 1; }
+.board-shell:not(.mini) .cg-wrap coords.files.black { flex-flow: row-reverse; }
+.board-shell:not(.mini) .board-frame { padding: 12px 12px 26px 28px; }
+@media (max-width: 560px) { .board-shell:not(.mini) .board-frame { padding: 8px 8px 22px 22px; } }
+.board-shell:not(.mini).coords-none .board-frame { padding: 10px; }
+@media (max-width: 560px) { .board-shell:not(.mini).coords-none .board-frame { padding: 4px; } }
+/* light frames need dark labels */
+.board-lightwood:not(.mini) .cg-wrap coords coord, .board-minimal:not(.mini) .cg-wrap coords coord { color: #4a3a22 !important; text-shadow: none; }
+.board-shell.mini .cg-wrap coords { display: none; }

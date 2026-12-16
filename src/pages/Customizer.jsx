@@ -100,7 +100,7 @@ export default function Customizer() {
           <h3>Optionen</h3>
           <div className="toggle"><span>Leichter Schatten unter den Figuren</span><Switch on={s.pieceShadow} onChange={(v) => settings.set({ pieceShadow: v })} /></div>
           <div className="toggle"><span>Koordinaten</span>
-            <div className="tabs">{[['inside', 'Innen'], ['outside', 'Außen'], ['none', 'Aus']].map(([k, l]) => <button key={k} className={`tab ${s.coords === k ? 'active' : ''}`} onClick={() => settings.set({ coords: k })}>{l}</button>)}</div>
+            <div className="tabs">{[['outside', 'An (auf dem Rahmen)'], ['none', 'Aus']].map(([k, l]) => <button key={k} className={`tab ${s.coords === k ? 'active' : ''}`} onClick={() => settings.set({ coords: k })}>{l}</button>)}</div>
           </div>
           <div className="toggle"><span>Sound</span><Switch on={s.sound} onChange={(v) => settings.set({ sound: v })} /></div>
           <div className="toggle"><span>Legale Züge anzeigen</span><Switch on={s.showLegal} onChange={(v) => settings.set({ showLegal: v })} /></div>
