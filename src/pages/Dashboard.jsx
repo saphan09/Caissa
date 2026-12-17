@@ -3,8 +3,7 @@ import { useGames } from '../lib/useGames.js';
 import { computeStats, recommendations, myColorOf, myResult, openingName } from '../lib/coach.js';
 import { progress, settings, useStore, streakDays } from '../lib/store.js';
 import { LineChart, Donut, HBars, Progress } from '../components/ui.jsx';
-import { COURSES, STEP_KEYS, courseLines } from '../data/openings/index.js';
-import { dueCount } from '../lib/srs.js';
+import { COURSES, STEP_KEYS } from '../data/openings/index.js';
 import { THEME_DE, PHASE_DE } from '../lib/chessutil.js';
 import { CLASSES } from '../lib/analysis.js';
 
@@ -17,8 +16,6 @@ export default function Dashboard() {
   const streak = streakDays(prog.activity);
   const today = prog.activity[new Date().toISOString().slice(0, 10)] || 0;
   const lastRating = st.ratingHistory.at(-1)?.y;
-  const allLineKeys = COURSES.flatMap((c) => courseLines(c).map((l) => l.key));
-  const due = dueCount(allLineKeys);
   const courseProgress = COURSES.map((c) => {
     const p = prog.openings[c.id]?.steps || {};
     return { c, pct: (STEP_KEYS.filter((k) => p[k]).length / STEP_KEYS.length) * 100 };
@@ -30,26 +27,22 @@ export default function Dashboard() {
 
   return (
     <div className="stack-24">
-      <div className="hero">
-        <div className="row between" style={{ alignItems: 'flex-start', gap: 24 }}>
-          <div className="stack" style={{ gap: 6 }}>
-            <div className="small gold" style={{ letterSpacing: 2, textTransform: 'uppercase' }}>Willkommen zurück</div>
-            <h1>{greeting()}, {s.displayName}</h1>
-            <p className="muted" style={{ maxWidth: 560 }}>Dein persönlicher Schachtrainer: Analysiere deine Partien, verstehe deine Fehler und lerne Eröffnungen Schritt für Schritt.</p>
-          </div>
-          <div className="row" style={{ gap: 24 }}>
-            <HeroStat label="Elo (zuletzt)" value={lastRating ?? '–'} />
-            <HeroStat label="Taktik-Rating" value={Math.round(tac.rating)} />
-            <HeroStat label="Serie" value={`${streak} ${streak === 1 ? 'Tag' : 'Tage'}`} />
-          </div>
+      <div className="row" style={{ gap: 14, flexWrap: 'nowrap' }}>
+        <div className="avatar-btn big">♛</div>
+        <div style={{ minWidth: 0 }}>
+          <h2 style={{ margin: 0 }}>{s.displayName}</h2>
+          <div className="small muted">{st.total} Partien{s.chesscomUser ? ` · Chess.com ${s.chesscomUser}` : ''} · {st.analysed} analysiert</div>
         </div>
       </div>
 
-      <div className="grid g4">
-        <QuickCard icon="♞" title="Rapid 10+0" sub="gegen Stockfish" href="#/spielen?tc=600+0" />
-        <QuickCard icon="⚡" title="Blitz 3+2" sub="gegen Stockfish" href="#/spielen?tc=180+2" />
-        <QuickCard icon="🧩" title="Taktik" sub={`${tac.solved} gelöst · Ziel ${Math.min(today, prog.dailyGoal)}/${prog.dailyGoal} heute`} href="#/taktik" />
-        <QuickCard icon="↻" title="Wiederholen" sub={due ? `${due} Varianten fällig` : 'Eröffnungstrainer'} href="#/trainer" accent={due > 0} />
+      <div className="card">
+        <div className="card-title"><h3>So spielst du</h3><span className="small faint">{greeting()}, {s.displayName}</span></div>
+        <div className="row" style={{ gap: 24, justifyContent: 'space-around' }}>
+          <HeroStat label="Elo (zuletzt)" value={lastRating ?? '–'} />
+          <HeroStat label="Taktik-Rating" value={Math.round(tac.rating)} />
+          <HeroStat label="Serie" value={`${streak} ${streak === 1 ? 'Tag' : 'Tage'}`} />
+          <HeroStat label="Heute" value={`${Math.min(today, prog.dailyGoal)}/${prog.dailyGoal}`} />
+        </div>
       </div>
 
       <div className="grid g3">
@@ -94,7 +87,7 @@ export default function Dashboard() {
           )}
         </div>
         <div className="card">
-          <div className="card-title"><h3>Persönliche Empfehlungen</h3><a href="#/coach" className="small">Trainingsplan →</a></div>
+          <div className="card-title"><h3>Persönliche Empfehlungen</h3><a href="#/coach/plan" className="small">Trainingsplan →</a></div>
           <div className="stack">
             {recs.slice(0, 4).map((r, i) => (
               <a key={i} href={r.href} className="list-item" style={{ color: 'inherit', textDecoration: 'none', alignItems: 'flex-start' }}>
@@ -184,18 +177,10 @@ function greeting() {
   return h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend';
 }
 function HeroStat({ label, value }) {
-  return <div className="stat" style={{ alignItems: 'flex-end' }}><div className="stat-value gold">{value}</div><div className="stat-label">{label}</div></div>;
+  return <div className="stat" style={{ alignItems: 'center' }}><div className="stat-value gold">{value}</div><div className="stat-label">{label}</div></div>;
 }
 function Stat({ label, value }) {
   return <div className="stat" style={{ alignItems: 'center' }}><div className="stat-value">{value}</div><div className="stat-label">{label}</div></div>;
-}
-function QuickCard({ icon, title, sub, href, accent }) {
-  return (
-    <a href={href} className="op-card" style={{ color: 'inherit', textDecoration: 'none', flexDirection: 'row', alignItems: 'center', gap: 16, borderColor: accent ? 'var(--gold)' : undefined }}>
-      <div className="logo-mark" style={{ width: 48, height: 48, fontSize: 24, flexShrink: 0 }}>{icon}</div>
-      <div className="stack" style={{ gap: 2 }}><strong>{title}</strong><span className="small muted">{sub}</span></div>
-    </a>
-  );
 }
 export function WDL({ w, d, l }) {
   const t = w + d + l || 1;

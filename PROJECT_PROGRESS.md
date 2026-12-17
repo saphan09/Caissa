@@ -23,7 +23,7 @@ caissa/
 │     ├─ pieces/              60 Fotofiguren (5 Sätze × 12) aus den Designvorlagen freigestellt (.webp)
 │     └─ boards/              5 Brettbilder (Holz, Hellholz, Marmor, Midnight, Minimal)
 ├─ src/
-│  ├─ main.jsx, App.jsx       Layout, Sidebar-Navigation, Hash-Router, Hell/Dunkel-Umschalter
+│  ├─ main.jsx, App.jsx       Layout, untere Tab-Leiste, Hash-Router, Hell/Dunkel-Umschalter
 │  ├─ styles/                 theme.css (Designsystem, 5 UI-Themen), board.css, pieces.css (generiert)
 │  ├─ components/
 │  │  ├─ Board.jsx            Chessground-Brett: Drag & Drop, legale Züge, Umwandlung, Pfeile, Editor-Modus
@@ -153,3 +153,13 @@ Getestet = Unit-Tests grün **und** im echten Browser (Chrome headless, Playwrig
 ## Koordinaten auf dem Rahmen bei ALLEN Brettern (16.12.2026) – erledigt
 - Nutzerwunsch: Zahlen/Buchstaben bei jedem Brett wie bei „Mahagoni Turnier“. Jetzt stehen a–h unten und 1–8 links immer mittig zu Feld/Reihe auf dem Rahmen (helle Schrift, auf hellen Rahmen dunkle Schrift). Der alte Modus „Innen“ ist entfernt (Einstellung: An / Aus); gespeicherte „inside“-Werte werden wie „An“ behandelt. Mini-Bretter zeigen keine Koordinaten.
 - QA: tools/qa-mahogany.mjs <brett…> (Handy + Desktop, alle getesteten Bretter bestanden).
+
+## Neues App-Layout mit unterer Tab-Leiste (17.12.2026)
+- Nutzerwunsch (Screenshots einer Schach-App): Navigation und Look wie eine Handy-App. Nur Struktur und Stil nachgebaut, keine fremden Grafiken, Namen oder Maskottchen; Symbole sind System-Emojis.
+- Sidebar entfernt. Feste **untere Tab-Leiste** mit 5 Tabs: Start, Training, Coach, Partien, Spielen (Desktop: schwebende Leiste unten mittig). Kopfzeile mit Zurück-Pfeil auf Unterseiten, Hell/Dunkel-Knopf und Profil-Knopf (♛) → Blatt mit Design, Einstellungen, Import.
+- **Start** (`src/pages/Home.jsx`): Trainer-Sprechblase (Highlight/Fehler der letzten analysierten Partie oder wichtigste Empfehlung), Wochenleiste Mo–So mit Aktivität, Aufgabenkarten (Taktik-Tagesziel, Eröffnungstrainer, Akademie-Kurs, Partien analysieren/importieren) und großer gelber „Weiter“-Knopf über der Leiste.
+- **Training** (`src/pages/TrainingHub.jsx`): Analysebrett-Karte, Kartenraster nach Bereichen (Taktik, Eröffnungen, Endspiele, Werkzeuge) mit Status „Nicht begonnen“ / „Heute trainiert“. Puzzle-Rush direkt per `#/taktik?modus=rush`.
+- **Coach**: Umschalter „Übersicht“ (`#/coach`, bisheriges Dashboard mit Profilkopf) und „Trainingsplan“ (`#/coach/plan`, bisheriger Trainer).
+- **Partien**: Liste statt Tabelle (Ergebnisstreifen links, Gegner-Initiale, Züge, Eröffnung, Genauigkeit), Ergebnisleiste der letzten 10 Partien.
+- Neues UI-Thema **„Graphit (App-Look)“** (Anthrazit, Gelb, Grün, Karten mit fester Unterkante) als Standard; einmalige Umstellung (Flag `layoutV3`), alle alten Themen bleiben unter Design wählbar, Hell-Modus bleibt hell.
+- QA: `npm test` (44 grün), `tools/qa-flows.mjs` (Theme-Knopf jetzt per aria-label), `qa-play-scroll`, `qa-designs`, `qa-analysis` grün, keine Konsolenfehler. Handy-Screenshots: `/mnt/project-files/screens/neues-layout-*.png`.

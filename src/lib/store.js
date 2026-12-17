@@ -49,8 +49,8 @@ export function useStore(store, selector = (s) => s) {
 }
 
 export const settings = createStore('settings', {
-  uiTheme: 'midnight',
-  lastDarkTheme: 'midnight',
+  uiTheme: 'graphite',
+  lastDarkTheme: 'graphite',
   board: 'wood',
   pieces: 'wood',
   pieceShadow: false,
@@ -96,3 +96,10 @@ export const designs = createStore('designs', { list: [] });
 if (!settings.get().coordsV2) settings.set({ coords: settings.get().coords === 'none' ? 'none' : 'outside', coordsV2: true });
 
 export const DESIGN_KEYS = ['board', 'pieces', 'uiTheme', 'lastDarkTheme', 'coords', 'pieceShadow'];
+
+// One-time switch to the new app look (bottom tab bar, graphite cards). Light mode stays light;
+// every other theme can still be picked again under Design.
+if (!settings.get().layoutV3) {
+  const cur = settings.get();
+  settings.set(cur.uiTheme === 'ivory' ? { lastDarkTheme: 'graphite', layoutV3: true } : { uiTheme: 'graphite', lastDarkTheme: 'graphite', layoutV3: true });
+}
