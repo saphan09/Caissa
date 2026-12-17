@@ -86,12 +86,12 @@ await step('trainer line', async () => {
 await step('light theme toggle', async () => {
   await p.goto('http://localhost:4173/#/');
   await p.waitForTimeout(500);
-  await p.click('text=Hell');
+  await p.click('[aria-label="Heller Modus"]');
   await p.waitForTimeout(500);
   const th = await p.evaluate(() => document.documentElement.dataset.theme);
   if (th !== 'ivory') throw new Error(th);
   await p.screenshot({ path: '/home/user/shots/qa_light.png' });
-  await p.click('text=Dunkel');
+  await p.click('[aria-label="Dunkler Modus"]');
 });
 console.log(errs.length ? errs.join('\n') : 'no console errors');
 await b.close();

@@ -38,6 +38,7 @@ export const PIECES = [
   { id: 'cyber', name: 'Futuristic Cyber', photo: false },
 ];
 export const UI_THEMES = [
+  { id: 'graphite', name: 'Graphit (App-Look)', colors: ['#161616', '#262626', '#F5B82E', '#1FC48A'] },
   { id: 'midnight', name: 'Midnight Dark', colors: ['#0B0F17', '#1C2533', '#D4AF37', '#38BDF8'] },
   { id: 'obsidian', name: 'Eclipse Obsidian', colors: ['#050507', '#14141a', '#c9a227', '#a78bfa'] },
   { id: 'ivory', name: 'Classic Ivory (hell)', colors: ['#f6f2e9', '#ffffff', '#a8841c', '#0f8a83'] },

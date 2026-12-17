@@ -30,13 +30,13 @@ function updateRating(t, puzzle, ok) {
   return Math.max(400, Math.min(3000, t.rating + k * ((ok ? 1 : 0) - exp)));
 }
 
-export default function Tactics({ theme: themeParam }) {
+export default function Tactics({ theme: themeParam, startMode }) {
   const prog = useStore(progress);
   const t = prog.tactics;
   const [theme, setTheme] = useState(themeParam || null);
-  const [mode, setMode] = useState('adaptive'); // adaptive | rush
-  const [puzzle, setPuzzle] = useState(() => pickPuzzle(t.rating, themeParam, t.seen));
-  const [rush, setRush] = useState(null); // {score, lives, end}
+  const [mode, setMode] = useState(startMode === 'rush' ? 'rush' : 'adaptive'); // adaptive | rush
+  const [puzzle, setPuzzle] = useState(() => (startMode === 'rush' ? pickPuzzle(800, null, {}) : pickPuzzle(t.rating, themeParam, t.seen)));
+  const [rush, setRush] = useState(() => (startMode === 'rush' ? { score: 0, lives: 3, end: Date.now() + 180000 } : null)); // {score, lives, end}
 
   useEffect(() => { if (themeParam) { setTheme(themeParam); setPuzzle(pickPuzzle(t.rating, themeParam, t.seen)); } }, [themeParam]);
 
