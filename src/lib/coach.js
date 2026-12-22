@@ -3,7 +3,7 @@ import { settings } from './store.js';
 import { ERROR_CLASSES } from './analysis.js';
 import { detectOpening, courseById } from '../data/openings/index.js';
 import { THEME_DE, PHASE_DE } from './chessutil.js';
-import { STRATEGIC_DE } from './explain.js';
+import { STRATEGIC_DE, cleanText } from './explain.js';
 import { ENDGAMES } from '../data/endgames.js';
 
 export function myColorOf(game) {
@@ -101,7 +101,7 @@ export function computeStats(games) {
         st.endgames[m.endgameType].errors++;
         st.endgames[m.endgameType].loss += m.loss;
       }
-      if (m.cls !== 'inaccuracy') st.examples.push({ gameId: g.id, ply: m.ply, loss: m.loss, cls: m.cls, san: m.san, text: m.explanation, opp: color === 'w' ? g.black : g.white });
+      if (m.cls !== 'inaccuracy') st.examples.push({ gameId: g.id, ply: m.ply, loss: m.loss, cls: m.cls, san: m.san, text: cleanText(m.explanation), opp: color === 'w' ? g.black : g.white });
     });
   }
   st.accuracy = accs.length ? accs.reduce((a, b) => a + b, 0) / accs.length : null;
@@ -126,49 +126,49 @@ const MOTIF_TO_TACTIC = { fork: 'fork', doubleAttack: 'doubleAttack', pin: 'pin'
 export function recommendations(st, tactics) {
   const recs = [];
   if (!st.analysed) {
-    recs.push({ prio: 10, icon: '⇪', title: 'Importiere und analysiere deine Partien', text: 'Lade deine Partien von Chess.com oder als PGN. Erst mit analysierten Partien kann ich deine typischen Fehler erkennen.', href: '#/import', action: 'Partien importieren' });
+    recs.push({ prio: 10, piece: 'wP', title: 'Importiere und analysiere deine Partien', text: 'Lade deine Partien von Chess.com oder als PGN. Erst mit analysierten Partien kann ich deine typischen Fehler erkennen.', href: '#/import', action: 'Partien importieren' });
   }
   if (st.total && !st.withColor) {
-    recs.push({ prio: 9, icon: '👤', title: 'Sag mir, welche Partien deine sind', text: 'Trage in den Einstellungen deinen Spielernamen ein, damit ich deine Züge von denen deiner Gegner unterscheiden kann.', href: '#/einstellungen', action: 'Namen eintragen' });
+    recs.push({ prio: 9, piece: 'wK', title: 'Sag mir, welche Partien deine sind', text: 'Trage in den Einstellungen deinen Spielernamen ein, damit ich deine Züge von denen deiner Gegner unterscheiden kann.', href: '#/einstellungen', action: 'Namen eintragen' });
   }
   const missed = topEntries(st.missedMotifs, 3);
   if (missed.length) {
     const m = missed[0];
-    recs.push({ prio: 8, icon: '⚡', title: `Übersehene Taktik: ${THEME_DE[m.key] || m.key}`, text: `In deinen Partien hast du ${m.value}× ${THEME_DE[m.key] || m.key} übersehen. Trainiere gezielt dieses Motiv.`, href: `#/taktik?thema=${MOTIF_TO_TACTIC[m.key] || ''}`, action: 'Motiv trainieren' });
+    recs.push({ prio: 8, piece: 'wN', title: `Übersehene Taktik: ${THEME_DE[m.key] || m.key}`, text: `In deinen Partien hast du ${m.value}× ${THEME_DE[m.key] || m.key} übersehen. Trainiere gezielt dieses Motiv.`, href: `#/taktik?thema=${MOTIF_TO_TACTIC[m.key] || ''}`, action: 'Motiv trainieren' });
   }
   const allowed = topEntries(st.allowedMotifs, 2);
   if (allowed.length) {
     const m = allowed[0];
-    recs.push({ prio: 7, icon: '🛡', title: `Gegnerische ${THEME_DE[m.key] || m.key} zugelassen`, text: `${m.value}× hat dein Gegner nach deinem Zug ${THEME_DE[m.key] || m.key} ausführen können. Frage dich vor jedem Zug: „Was droht mein Gegner?“ (Schachs, Schlagzüge, Drohungen).`, href: '#/taktik?thema=defense', action: 'Verteidigung üben' });
+    recs.push({ prio: 7, piece: 'wR', title: `Gegnerische ${THEME_DE[m.key] || m.key} zugelassen`, text: `${m.value}× hat dein Gegner nach deinem Zug ${THEME_DE[m.key] || m.key} ausführen können. Frage dich vor jedem Zug: „Was droht mein Gegner?“ (Schachs, Schlagzüge, Drohungen).`, href: '#/taktik?thema=defense', action: 'Verteidigung üben' });
   }
   const ph = Object.entries(st.errorsByPhase).map(([k, v]) => ({ k, rate: st.movesByPhase[k] ? v / st.movesByPhase[k] : 0, v })).sort((a, b) => b.rate - a.rate)[0];
   if (ph && ph.v >= 2) {
-    const target = ph.k === 'opening' ? { href: '#/akademie', action: 'Zur Eröffnungsakademie' } : ph.k === 'endgame' ? { href: '#/spielen?endspiel=lucena', action: 'Endspiele üben' } : { href: '#/taktik', action: 'Taktik trainieren' };
-    recs.push({ prio: 6, icon: '◔', title: `Schwächste Phase: ${PHASE_DE[ph.k]}`, text: `${Math.round(ph.rate * 100)} % deiner Züge im ${PHASE_DE[ph.k]} sind Ungenauigkeiten oder Fehler.`, ...target });
+    const target = ph.k === 'opening' ? { href: '#/akademie', action: 'Zur Eröffnungsakademie' } : ph.k === 'endgame' ? { href: '#/endspiele', action: 'Endspiele üben' } : { href: '#/taktik', action: 'Taktik trainieren' };
+    recs.push({ prio: 6, piece: 'bB', title: `Schwächste Phase: ${PHASE_DE[ph.k]}`, text: `${Math.round(ph.rate * 100)} % deiner Züge im ${PHASE_DE[ph.k]} sind Ungenauigkeiten oder Fehler.`, ...target });
   }
   const strat = topEntries(st.strategic, 2);
   if (strat.length) {
     const s = strat[0];
-    recs.push({ prio: 5, icon: '♜', title: `Wiederkehrendes Muster: ${STRATEGIC_DE[s.key] || s.key}`, text: STRAT_ADVICE[s.key] || 'Achte in deinen nächsten Partien bewusst auf dieses Muster.', href: '#/partien', action: 'Beispiele ansehen' });
+    recs.push({ prio: 5, piece: 'bR', title: `Wiederkehrendes Muster: ${STRATEGIC_DE[s.key] || s.key}`, text: STRAT_ADVICE[s.key] || 'Achte in deinen nächsten Partien bewusst auf dieses Muster.', href: '#/partien', action: 'Beispiele ansehen' });
   }
   const weakOpening = (st.openingList || []).filter((o) => o.games >= 2).sort((a, b) => a.pct - b.pct)[0];
   if (weakOpening && weakOpening.pct < 50) {
     const c = weakOpening.courseId && courseById(weakOpening.courseId);
-    recs.push({ prio: 6, icon: '♗', title: `Problem-Eröffnung: ${weakOpening.name}`, text: `Mit ${weakOpening.color === 'w' ? 'Weiß' : 'Schwarz'} erzielst du hier nur ${Math.round(weakOpening.pct)} % aus ${weakOpening.games} Partien.`, href: c ? `#/akademie/${c.id}` : '#/akademie', action: c ? `${c.name} lernen` : 'Eröffnungen lernen' });
+    recs.push({ prio: 6, piece: 'wB', title: `Problem-Eröffnung: ${weakOpening.name}`, text: `Mit ${weakOpening.color === 'w' ? 'Weiß' : 'Schwarz'} erzielst du hier nur ${Math.round(weakOpening.pct)} % aus ${weakOpening.games} Partien.`, href: c ? `#/akademie/${c.id}` : '#/akademie', action: c ? `${c.name} lernen` : 'Eröffnungen lernen' });
   }
   const eg = Object.entries(st.endgames).sort((a, b) => b[1].errors - a[1].errors)[0];
   if (eg) {
     const pos = ENDGAMES.find((e) => eg[0].startsWith(e.type.replace('endspiel', ''))) || ENDGAMES.find((e) => e.type === 'Turmendspiel');
-    recs.push({ prio: 5, icon: '♔', title: `Endspiel-Schwäche: ${eg[0]}`, text: `${eg[1].errors} Fehler in ${eg[0]}en. Übe die Grundstellungen gegen Stockfish.`, href: `#/spielen?endspiel=${pos?.id || 'lucena'}`, action: 'Endspiel üben' });
+    recs.push({ prio: 5, piece: 'wK', title: `Endspiel-Schwäche: ${eg[0]}`, text: `${eg[1].errors} Fehler in ${eg[0]}en. Übe die Grundstellungen gegen Stockfish.`, href: `#/spielen?endspiel=${pos?.id || 'lucena'}`, action: 'Endspiel üben' });
   }
   if (st.timeTrouble.moves >= 10 && st.timeTrouble.errors / st.timeTrouble.moves > 0.25) {
-    recs.push({ prio: 6, icon: '⏱', title: 'Fehler in Zeitnot', text: `${Math.round((st.timeTrouble.errors / st.timeTrouble.moves) * 100)} % deiner Züge mit weniger als 30 Sekunden auf der Uhr sind Fehler. Teile deine Bedenkzeit besser ein – spiele in der Eröffnung zügiger.`, href: '#/spielen', action: 'Längere Bedenkzeit spielen' });
+    recs.push({ prio: 6, piece: 'bQ', title: 'Fehler in Zeitnot', text: `${Math.round((st.timeTrouble.errors / st.timeTrouble.moves) * 100)} % deiner Züge mit weniger als 30 Sekunden auf der Uhr sind Fehler. Teile deine Bedenkzeit besser ein – spiele in der Eröffnung zügiger.`, href: '#/spielen', action: 'Längere Bedenkzeit spielen' });
   }
   if (st.missedWins >= 2) {
-    recs.push({ prio: 6, icon: '🏁', title: 'Gewonnene Stellungen verwerten', text: `${st.missedWins}× hast du eine Gewinnstellung aus der Hand gegeben. Vereinfache in Vorteilsstellungen (Figuren tauschen) und prüfe gegnerische Gegenchancen.`, href: '#/taktik?thema=advantage', action: 'Vorteil verwerten üben' });
+    recs.push({ prio: 6, piece: 'wQ', title: 'Gewonnene Stellungen verwerten', text: `${st.missedWins}× hast du eine Gewinnstellung aus der Hand gegeben. Vereinfache in Vorteilsstellungen (Figuren tauschen) und prüfe gegnerische Gegenchancen.`, href: '#/taktik?thema=advantage', action: 'Vorteil verwerten üben' });
   }
   if (tactics && tactics.solved + tactics.failed < 20) {
-    recs.push({ prio: 4, icon: '🧩', title: 'Tägliches Taktiktraining', text: 'Taktik entscheidet die meisten Amateurpartien. 10 Minuten am Tag bringen spürbare Fortschritte.', href: '#/taktik', action: 'Aufgaben lösen' });
+    recs.push({ prio: 4, piece: 'bN', title: 'Tägliches Taktiktraining', text: 'Taktik entscheidet die meisten Amateurpartien. 10 Minuten am Tag bringen spürbare Fortschritte.', href: '#/taktik', action: 'Aufgaben lösen' });
   }
   return recs.sort((a, b) => b.prio - a.prio);
 }
@@ -203,7 +203,7 @@ export function trainingPlan(st, tactics, trainerDue) {
     t('Taktik-Aufwärmen', tacticTheme ? `15 Aufgaben zum Motiv ${THEME_DE[tacticTheme]}` : '15 gemischte Taktikaufgaben', `#/taktik${tacticTheme ? '?thema=' + tacticTheme : ''}`, 15),
     t('Eröffnungswiederholung', trainerDue ? `${trainerDue} fällige Varianten im Trainer` : 'Eine Variante deines Repertoires wiederholen', '#/trainer', 10),
     t('Eigene Partie analysieren', 'Analysiere deine letzte Verlustpartie und lies die Erklärungen zu jedem Fehler', '#/partien', 15),
-    t('Endspieltechnik', 'Spiele eine Endspiel-Grundstellung gegen Stockfish', '#/spielen?endspiel=lucena', 10),
+    t('Endspieltechnik', 'Spiele eine Endspiel-Grundstellung gegen Stockfish', '#/endspiele', 10),
     t('Trainingspartie', 'Eine Partie (15+10) gegen Stockfish auf deinem Niveau, danach analysieren', '#/spielen', 30),
   ];
   for (const r of recs.slice(0, 3)) if (r.href) tasks.push(t(r.title, r.text, r.href, 15));

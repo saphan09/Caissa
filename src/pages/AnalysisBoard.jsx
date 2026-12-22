@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Chess, validateFen } from 'chess.js';
-import Board, { pieceUrl } from '../components/Board.jsx';
+import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, FlipVertical2, Copy, Eraser } from 'lucide-react';
+import Board from '../components/Board.jsx';
+import { pieceUrl } from '../data/looks.js';
+import { Stage, Section } from '../components/layout.jsx';
 import EnginePanel from '../components/EnginePanel.jsx';
-import { EvalBar, MoveList, navigate, toast } from '../components/ui.jsx';
+import { EvalBar, MoveList, MoveStrip, navigate, toast } from '../components/ui.jsx';
 import { START_FEN, uciToObj } from '../lib/chessutil.js';
 import { describeMove } from '../lib/explain.js';
 import { soundForMove } from '../lib/sound.js';
 import { parseGame, downloadText } from '../lib/pgn.js';
 import { saveGames, gameKey } from '../lib/db.js';
-import { settings, useStore } from '../lib/store.js';
+import { settings, useStore, dayKey } from '../lib/store.js';
 
 export default function AnalysisBoard({ query, editor = false }) {
   const initial = query?.get('fen') || START_FEN;
@@ -71,7 +74,7 @@ export default function AnalysisBoard({ query, editor = false }) {
   }
   async function saveAsGame() {
     if (!line.length) return;
-    const g = { source: 'analysis', white: 'Analyse', black: 'Analyse', result: '*', date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'), startFen, sans: line.map((m) => m.san), clocks: [], timeClass: 'unbekannt' };
+    const g = { source: 'analysis', white: 'Analyse', black: 'Analyse', result: '*', date: dayKey().replace(/-/g, '.'), startFen, sans: line.map((m) => m.san), clocks: [], timeClass: 'unbekannt' };
     g.id = gameKey(g);
     await saveGames([g]);
     navigate(`/analyse/${encodeURIComponent(g.id)}`);
@@ -86,52 +89,55 @@ export default function AnalysisBoard({ query, editor = false }) {
   if (mode === 'edit') return <Editor startFen={fen} onDone={(f) => loadFen(f)} onCancel={() => setMode('analyse')} />;
 
   const bestHint = lines[0]?.pv?.[0];
+  const flip = () => setOrientation(orientation === 'white' ? 'black' : 'white');
   return (
-    <div className="board-layout">
-      <div className="board-col">
+    <Stage
+      dock
+      board={
         <div className="board-and-eval">
           <EvalBar ev={lines[0]?.eval} orientation={orientation} />
           <Board fen={fen} orientation={orientation} lastMove={last} onMove={onMove} shapes={bestHint ? [{ orig: bestHint.slice(0, 2), dest: bestHint.slice(2, 4), brush: 'blue' }] : []} />
         </div>
-        <div className="row" style={{ justifyContent: 'center' }}>
-          <button className="btn" onClick={() => setIdx(0)}>⏮</button>
-          <button className="btn" onClick={() => setIdx(Math.max(0, idx - 1))}>◀</button>
-          <button className="btn" onClick={() => setIdx(Math.min(line.length, idx + 1))}>▶</button>
-          <button className="btn" onClick={() => setIdx(line.length)}>⏭</button>
-          <button className="btn" onClick={() => setOrientation(orientation === 'white' ? 'black' : 'white')}>⇅ Drehen</button>
-          <button className="btn" onClick={() => setMode('edit')}>✎ Stellung aufbauen</button>
-        </div>
+      }
+      controls={<>
+        <button className="btn" aria-label="Zum Anfang" disabled={!idx} onClick={() => setIdx(0)}><ChevronFirst size={23} /></button>
+        <button className="btn" aria-label="Zug zurück" disabled={!idx} onClick={() => setIdx(Math.max(0, idx - 1))}><ChevronLeft size={24} /></button>
+        <button className="btn" aria-label="Zug vor" disabled={idx >= line.length} onClick={() => setIdx(Math.min(line.length, idx + 1))}><ChevronRight size={24} /></button>
+        <button className="btn" aria-label="Zum Ende" disabled={idx >= line.length} onClick={() => setIdx(line.length)}><ChevronLast size={23} /></button>
+        <button className="btn" aria-label="Brett drehen" onClick={flip}><FlipVertical2 size={21} /></button>
+      </>}
+    >
+      <div className="stage-title"><h2>{new Chess(fen).turn() === 'w' ? 'Weiß am Zug' : 'Schwarz am Zug'}</h2><p>Zieh Figuren auf dem Brett oder tippe eine Variante von Stockfish an.</p></div>
+      {line.length > 0 && <div className="only-stacked"><MoveStrip sans={line.map((m) => m.san)} current={idx} onSelect={setIdx} /></div>}
+      {idx > 0 && <div className="notice">{describeMove(fens[idx - 1], line[idx - 1].san)}.</div>}
+      <EnginePanel fen={fen} onLines={setLines} onPlayLine={playPv} />
+      {line.length > 0 && <div className="only-wide"><MoveList sans={line.map((m) => m.san)} current={idx} onSelect={setIdx} startPly={plyOf(startFen)} /></div>}
+      <div className="row">
+        <button className="btn sm" onClick={() => setMode('edit')}>Stellung aufbauen</button>
+        <button className="btn sm" onClick={() => navigate(`/spielen?fen=${encodeURIComponent(fen)}`)}>Gegen Stockfish weiterspielen</button>
+        <button className="btn sm" onClick={() => { setLine([]); setIdx(0); setStartFen(START_FEN); }}>Grundstellung</button>
+        {line.length > 0 && <>
+          <button className="btn sm" disabled={idx >= line.length} onClick={() => setLine(line.slice(0, idx))}>Züge ab hier löschen</button>
+          <button className="btn sm" onClick={saveAsGame}>Als Partie speichern</button>
+          <button className="btn sm" onClick={exportLine}>Als PGN</button>
+        </>}
       </div>
-      <div className="stack-16">
-        <div className="card stack">
-          <div className="row between"><h3 style={{ margin: 0 }}>Analysebrett</h3><span className="badge">{new Chess(fen).turn() === 'w' ? 'Weiß am Zug' : 'Schwarz am Zug'}</span></div>
-          <p className="small muted" style={{ margin: 0 }}>Ziehe Figuren frei, probiere Varianten aus oder klicke eine Engine-Variante an, um sie nachzuspielen. Rechtsklick zieht Pfeile und Kreise.</p>
-          {line.length > 0 && <MoveList sans={line.map((m) => m.san)} current={idx} onSelect={setIdx} startPly={plyOf(startFen)} />}
-          {idx > 0 && <div className="notice small explain"><strong style={{ color: 'var(--teal)' }}>Erklärung: </strong>{describeMove(fens[idx - 1], line[idx - 1].san)}.</div>}
-          <div className="row">
-            <button className="btn sm" onClick={() => { setLine([]); setIdx(0); setStartFen(START_FEN); }}>Grundstellung</button>
-            <button className="btn sm" disabled={!line.length} onClick={() => { setLine(line.slice(0, idx)); }}>Ab hier löschen</button>
-            <button className="btn sm" disabled={!line.length} onClick={exportLine}>⇩ PGN</button>
-            <button className="btn sm" disabled={!line.length} onClick={saveAsGame}>Als Partie analysieren</button>
-            <button className="btn sm primary" onClick={() => navigate(`/spielen?fen=${encodeURIComponent(fen)}`)}>♞ Gegen Stockfish weiterspielen</button>
-          </div>
-        </div>
-        <EnginePanel fen={fen} onLines={setLines} onPlayLine={playPv} />
-        <div className="card stack">
-          <label className="field">FEN laden
-            <div className="row" style={{ flexWrap: 'nowrap' }}>
-              <input className="input mono" value={fenInput} onChange={(e) => setFenInput(e.target.value)} placeholder={fen} />
-              <button className="btn" onClick={() => loadFen(fenInput || fen)}>Laden</button>
-            </div>
+      <Section title="Stellung oder Partie laden">
+        <div className="card stack-16">
+          <label className="field">FEN
+            <span className="row" style={{ flexWrap: 'nowrap' }}>
+              <input className="input" value={fenInput} onChange={(e) => setFenInput(e.target.value)} placeholder={fen} />
+              <button className="btn" disabled={!fenInput.trim()} onClick={() => loadFen(fenInput)}>Laden</button>
+            </span>
           </label>
-          <div className="row small"><span className="faint">Aktuelle FEN:</span><code className="mono tiny" style={{ wordBreak: 'break-all' }}>{fen}</code><button className="btn sm ghost" onClick={() => navigator.clipboard?.writeText(fen).then(() => toast('FEN kopiert'))}>⧉</button></div>
-          <label className="field">PGN laden
-            <textarea className="input" style={{ minHeight: 80 }} value={pgnInput} onChange={(e) => setPgnInput(e.target.value)} placeholder="1. e4 e5 2. Nf3 ..." />
+          <button className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => navigator.clipboard?.writeText(fen).then(() => toast('FEN kopiert'))}><Copy size={16} /> Aktuelle FEN kopieren</button>
+          <label className="field">PGN
+            <textarea className="input" style={{ minHeight: 90 }} value={pgnInput} onChange={(e) => setPgnInput(e.target.value)} placeholder="1. e4 e5 2. Nf3 ..." />
           </label>
-          <button className="btn sm" disabled={!pgnInput.trim()} onClick={loadPgn}>PGN laden</button>
+          <button className="btn" disabled={!pgnInput.trim()} onClick={loadPgn}>PGN laden</button>
         </div>
-      </div>
-    </div>
+      </Section>
+    </Stage>
   );
 }
 
@@ -164,48 +170,44 @@ function Editor({ startFen, onDone, onCancel }) {
   }
 
   return (
-    <div className="board-layout">
-      <div className="board-col">
-        <Board fen={fen} orientation={orientation} editor onEditorChange={(f) => setPlacement(f.split(' ')[0])} onSquareClick={(sq) => tool && setSquare(sq, tool === 'x' ? null : tool)} />
+    <Stage
+      dock
+      board={<Board fen={fen} orientation={orientation} editor onEditorChange={(f) => setPlacement(f.split(' ')[0])} onSquareClick={(sq) => tool && setSquare(sq, tool === 'x' ? null : tool)} />}
+      controls={<>
+        <button className="btn" onClick={onCancel}>Abbrechen</button>
+        <button className="btn primary" disabled={!valid.ok} onClick={() => onDone(fen)}>Stellung analysieren</button>
+      </>}
+    >
+      <div className="palette">
+        {PALETTE.map((p) => (
+          <button key={p} type="button" className={tool === p ? 'active' : ''} aria-pressed={tool === p} onClick={() => setTool(tool === p ? null : p)} title={p}>
+            <img src={pieceUrl(s.pieces, p === p.toUpperCase() ? 'w' : 'b', p.toLowerCase())} alt={p} />
+          </button>
+        ))}
       </div>
-      <div className="stack-16">
-        <div className="card stack-16">
-          <h3>Stellung aufbauen</h3>
-          <p className="small muted" style={{ margin: 0 }}>Wähle eine Figur und klicke auf ein Feld, um sie zu setzen. Figuren lassen sich frei verschieben; vom Brett gezogene Figuren werden entfernt.</p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 6 }}>
-            {PALETTE.map((p) => (
-              <button key={p} className={`btn ${tool === p ? 'active' : ''}`} style={{ padding: 4, height: 52 }} onClick={() => setTool(tool === p ? null : p)} title={p}>
-                <img src={pieceUrl(s.pieces, p === p.toUpperCase() ? 'w' : 'b', p.toLowerCase())} alt={p} style={{ width: 40, height: 40 }} />
-              </button>
-            ))}
-          </div>
-          <div className="row">
-            <button className={`btn sm ${tool === 'x' ? 'active' : ''}`} onClick={() => setTool(tool === 'x' ? null : 'x')}>🗑 Entfernen</button>
-            <button className="btn sm" onClick={() => { setPlacement('8/8/8/8/8/8/8/8'); setCastle('-'); }}>Leeres Brett</button>
-            <button className="btn sm" onClick={() => { setPlacement(START_FEN.split(' ')[0]); setCastle('KQkq'); setTurn('w'); }}>Grundstellung</button>
-            <button className="btn sm" onClick={() => setOrientation(orientation === 'white' ? 'black' : 'white')}>⇅</button>
-          </div>
-          <div className="row">
-            <span className="small">Am Zug:</span>
-            <button className={`btn sm ${turn === 'w' ? 'active' : ''}`} onClick={() => setTurn('w')}>Weiß</button>
-            <button className={`btn sm ${turn === 'b' ? 'active' : ''}`} onClick={() => setTurn('b')}>Schwarz</button>
-          </div>
-          <div className="row small">
-            <span>Rochade:</span>
-            {[['K', 'Weiß 0-0'], ['Q', 'Weiß 0-0-0'], ['k', 'Schwarz 0-0'], ['q', 'Schwarz 0-0-0']].map(([c, l]) => (
-              <label key={c} className="row" style={{ gap: 4 }}><input type="checkbox" checked={castle.includes(c)} onChange={() => toggleCastle(c)} />{l}</label>
-            ))}
-          </div>
-          <code className="mono tiny" style={{ wordBreak: 'break-all' }}>{fen}</code>
-          {!valid.ok && <div className="notice bad small">Stellung ungültig: {translateFenError(valid.error)}</div>}
-          <div className="row">
-            <button className="btn primary" disabled={!valid.ok} onClick={() => onDone(fen)}>⌕ Stellung analysieren</button>
-            <button className="btn" disabled={!valid.ok} onClick={() => navigate(`/spielen?fen=${encodeURIComponent(fen)}`)}>♞ Gegen Stockfish spielen</button>
-            <button className="btn ghost" onClick={onCancel}>Abbrechen</button>
-          </div>
+      <p className="muted small">Wähle eine Figur und tippe auf ein Feld. Figuren lassen sich auch verschieben oder vom Brett ziehen.</p>
+      {!valid.ok && <div className="notice bad">{translateFenError(valid.error)}</div>}
+      <div className="row">
+        <button className={`btn sm ${tool === 'x' ? 'active' : ''}`} onClick={() => setTool(tool === 'x' ? null : 'x')}><Eraser size={17} /> Entfernen</button>
+        <button className="btn sm" onClick={() => { setPlacement('8/8/8/8/8/8/8/8'); setCastle('-'); }}>Leeres Brett</button>
+        <button className="btn sm" onClick={() => { setPlacement(START_FEN.split(' ')[0]); setCastle('KQkq'); setTurn('w'); }}>Grundstellung</button>
+        <button className="btn sm" aria-label="Brett drehen" onClick={() => setOrientation(orientation === 'white' ? 'black' : 'white')}><FlipVertical2 size={17} /></button>
+      </div>
+      <Section title="Am Zug">
+        <div className="choices">
+          {[['w', 'Weiß'], ['b', 'Schwarz']].map(([k, l]) => <button key={k} className={`choice ${turn === k ? 'active' : ''}`} onClick={() => setTurn(k)}><span className={`player-dot ${k}`} />{l}</button>)}
         </div>
-      </div>
-    </div>
+      </Section>
+      <Section title="Rochade noch erlaubt">
+        <div className="card tight grid" style={{ gridTemplateColumns: '1fr 1fr', gap: '0 12px' }}>
+          {[['K', 'Weiß kurz'], ['Q', 'Weiß lang'], ['k', 'Schwarz kurz'], ['q', 'Schwarz lang']].map(([c, l]) => (
+            <label key={c} className="check"><input type="checkbox" checked={castle.includes(c)} onChange={() => toggleCastle(c)} />{l}</label>
+          ))}
+        </div>
+      </Section>
+      <button className="btn" disabled={!valid.ok} onClick={() => navigate(`/spielen?fen=${encodeURIComponent(fen)}`)}>Gegen Stockfish spielen</button>
+      <code className="mono tiny muted" style={{ wordBreak: 'break-all' }}>{fen}</code>
+    </Stage>
   );
 }
 

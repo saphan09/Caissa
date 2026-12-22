@@ -29,6 +29,7 @@ caissa/
 │  │  ├─ Board.jsx            Chessground-Brett: Drag & Drop, legale Züge, Umwandlung, Pfeile, Editor-Modus
 │  │  ├─ EnginePanel.jsx      Live-Stockfish mit Multi-PV, Tiefe, Varianten nachspielen
 │  │  ├─ LinePlayer.jsx       Varianten lernen/ansehen/abfragen (Eröffnungen, Trainer)
+│  │  ├─ layout.jsx           Bausteine: Stage (Brett + Seitenfeld auf einem Bildschirm), PieceTile, Section, LinkRow …
 │  │  └─ ui.jsx               Router, Toasts, EvalBar, MoveList, MiniBoard, Charts, Modal …
 │  ├─ lib/
 │  │  ├─ engine.js            Stockfish-Worker-Wrapper (Queue, Multi-PV, Skill-Level), Bewertung aus Sicht Weiß
@@ -46,13 +47,14 @@ caissa/
 │  │  └─ notation.js          deutsche Notation (S, L, T, D), Figurinen, Bewertungsformat
 │  ├─ data/
 │  │  ├─ openings/            10 Eröffnungskurse (e4-white.js, e4-black.js, d4-flank.js) + index.js
+│  │  ├─ looks.js             Bretter, Figurensätze, Farbthemen
 │  │  ├─ endgames.js          10 Endspiel-Grundstellungen zum Üben gegen Stockfish
 │  │  └─ puzzles.json         214 Taktikaufgaben (mit Stockfish erzeugt, Rohdaten in tools/puzzle-sources/)
-│  └─ pages/                  Dashboard, Coach, Play, Games, Import, GameAnalysis, AnalysisBoard (+Editor),
+│  └─ pages/                  Home, TrainingHub, Coach, Endgames, Play, Games, Import, GameAnalysis, AnalysisBoard (+Editor),
 │                             Academy, Course, Trainer, Tactics, Customizer, Settings
 ├─ tests/                     Vitest: openings.test.js, core.test.js
 └─ tools/                     Build-/QA-Werkzeuge (Node): gen-puzzles.mjs, build-puzzles.mjs, uci.mjs,
-                              verify-openings.mjs, evallines.mjs, qa-analysis.mjs, qa-flows.mjs, shots.mjs
+                              verify-openings.mjs, evallines.mjs, qa.mjs
 ```
 
 ## Fertige Funktionen (getestet)
@@ -132,8 +134,8 @@ Getestet = Unit-Tests grün **und** im echten Browser (Chrome headless, Playwrig
 
 ## Qualitätssicherung
 
-- `npm test` → 42 Tests grün (Eröffnungsdaten legal, Pläne/Positionen gültig, PGN-Import/Export, Klassifizierung, Motiv-Erkennung, Endspiele, Taktikaufgaben legal).
-- Browser-QA: `npm run build && npx vite preview --port 4173`, dann `node tools/qa-flows.mjs` (Spielen, Eröffnungskurs, Taktik, Editor, Trainer, Hell-Modus) und `node tools/qa-analysis.mjs` (PGN-Import → Stockfish-Analyse). Zuletzt: alle grün, keine Konsolenfehler.
+- `npm test` → 50 Tests grün (Eröffnungsdaten legal, Pläne/Positionen gültig, PGN-Import/Export, Klassifizierung, Motiv-Erkennung, Endspiele, Taktikaufgaben legal).
+- Browser-QA: `npm run build && npx vite preview --port 4173`, dann `node tools/qa.mjs` (Spielen und Fortsetzen, Kurs, Trainer, Taktik, Rush, Editor, PGN-Import mit Analyse, Koordinaten auf allen Brettern; iPhone- und iPad-Größe). Es ersetzt die früheren Skripte `tools/qa-*.mjs` und `shots.mjs`, die weiter unten noch genannt werden.
 
 ## Koordinaten am Brett (15.12.2026) – erledigt
 - Fehler: Die Buchstaben a–h waren um ein Feld nach rechts verschoben (chessground-Standardlayout mit 24px Versatz), außerdem hatten alle einfarbigen Bretter (Grün, Braun, Blaugrau, Nachtblau, Lila, 8-Bit, Gold, Koralle, Turnier, Neon) vertauschte Feldfarben (a1 war hell statt dunkel).
@@ -163,3 +165,12 @@ Getestet = Unit-Tests grün **und** im echten Browser (Chrome headless, Playwrig
 - **Partien**: Liste statt Tabelle (Ergebnisstreifen links, Gegner-Initiale, Züge, Eröffnung, Genauigkeit), Ergebnisleiste der letzten 10 Partien.
 - Neues UI-Thema **„Graphit (App-Look)“** (Anthrazit, Gelb, Grün, Karten mit fester Unterkante) als Standard; einmalige Umstellung (Flag `layoutV3`), alle alten Themen bleiben unter Design wählbar, Hell-Modus bleibt hell.
 - QA: `npm test` (44 grün), `tools/qa-flows.mjs` (Theme-Knopf jetzt per aria-label), `qa-play-scroll`, `qa-designs`, `qa-analysis` grün, keine Konsolenfehler. Handy-Screenshots: `/mnt/project-files/screens/neues-layout-*.png`.
+
+## Kompletter Neuaufbau der Oberfläche (22.12.2026)
+- Nutzerwunsch: „Seite komplett neu aufbauen, Daten behalten, vieles ändern, was nicht passt“. Inhalte, Speicherformate und Berechnungen sind geblieben, alle Seiten und das Designsystem sind neu.
+- **Daten:** Partien, Analysen, Fortschritt und gespeicherte Designs bleiben unverändert (mit einem Browserprofil der alten Version verglichen). Nur das Farbthema wird einmalig von „Graphit“ auf das neue „Schachclub“ gestellt (Flag `layoutV4`); alle alten Themen bleiben wählbar.
+- **Look:** warmes Dunkelbraun mit Bernstein, flache Flächen, Schrift Rubik, Lucide-Symbole statt Emojis. Bilder auf den Karten sind die eigenen Figuren auf dem eigenen Brett (`PieceTile`, `MiniBoard`).
+- **iPad:** `Stage` zeigt Brett und Seitenfeld nebeneinander auf einem Bildschirm, nur das Seitenfeld scrollt. Leiste unten ist fest statt schwebend und verdeckt nichts. **iPhone:** Auf Brettseiten weicht die Tab-Leiste den Bedienknöpfen.
+- **Partieanalyse:** Urteil über dem Brett, Zugleiste, großer „Weiter“-Knopf, Reiter Bericht/Züge/Fehler/Engine. Fehler im Coach springen mit `?zug=` direkt zum Zug.
+- **Coach:** Dashboard und Coach zusammengelegt: Dein Stand, Deine Fehler, Wochenplan. **Endspiele** haben eine eigene Seite (`#/endspiele`).
+- **Behobene Fehler:** laufende Partie ging beim Verlassen der Seite verloren; Rush endete nicht von selbst; Zeit nach 23 Uhr zählte zum falschen Tag (UTC); Tagesziel zählte auch andere Aktivitäten; „auf undefined“ in Erklärungen zu Fesselungen; Bewertungskurve fiel nach einem Matt auf die falsche Seite.

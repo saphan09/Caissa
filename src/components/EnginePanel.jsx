@@ -17,6 +17,8 @@ export default function EnginePanel({ fen, onLines, onPlayLine, enabled = true, 
   const linesRef = useRef(onLines);
   linesRef.current = onLines;
 
+  useEffect(() => () => linesRef.current?.([]), []);
+
   useEffect(() => {
     if (!on || !fen) { setLines([]); linesRef.current?.([]); return undefined; }
     let alive = true;
@@ -46,46 +48,35 @@ export default function EnginePanel({ fen, onLines, onPlayLine, enabled = true, 
   const ply = (() => { const p = fen.split(' '); return (+p[5] - 1) * 2 + (p[1] === 'b' ? 1 : 0); })();
 
   return (
-    <div className="card tight engine-box stack" style={{ gap: 10 }}>
+    <div className="card stack">
       <div className="row between">
-        <div className="row" style={{ gap: 8 }}>
-          <strong className="small">Engine-Bewertung</strong>
-          <span className="badge teal">Stockfish 19</span>
-        </div>
-        <div className="row" style={{ gap: 8 }}>
-          {on && <span className="tiny faint mono">Tiefe {depth}{running ? '…' : ''}{nps ? ` · ${Math.round(nps / 1000)}k kN/s`.replace('k kN', ' kN') : ''}</span>}
-          <button className={`switch ${on ? 'on' : ''}`} onClick={() => setOn(!on)} aria-label="Engine an/aus" />
-        </div>
+        <div><h3>Stockfish 19</h3>{on && <div className="muted small">Tiefe {depth}{running ? ', rechnet …' : ''}{nps && !compact ? `, ${Math.round(nps / 1000)} Tsd. Stellungen/s` : ''}</div>}</div>
+        <button type="button" className={`switch ${on ? 'on' : ''}`} onClick={() => setOn(!on)} aria-pressed={on} aria-label="Engine an oder aus" />
       </div>
-      {error && <div className="notice bad small">Engine-Fehler: {error}</div>}
+      {error && <div className="notice bad">Stockfish konnte nicht starten: {error}</div>}
       {on && (
         <div className="engine-lines">
-          {lines.map((l, i) => {
-            const sans = uciLineToSan(fen, l.pv, compact ? 6 : 12);
-            const pos = (l.eval.mate != null ? l.eval.mate > 0 : l.eval.cp >= 0);
-            return (
-              <div key={i} className="engine-line" onClick={() => onPlayLine?.(l.pv)} title="Variante auf dem Brett nachspielen">
-                <span className={`score ${pos ? 'w' : 'b'}`}>{fmtEval(l.eval)}</span>
-                <span className="pv">{fmtLine(sans, ply)}</span>
-              </div>
-            );
-          })}
-          {!lines.length && <div className="small faint">{new Chess(fen).isGameOver() ? 'Partie beendet.' : 'Berechne …'}</div>}
+          {lines.map((l, i) => (
+            <button key={i} type="button" className="engine-line" onClick={() => onPlayLine?.(l.pv)} title="Variante auf dem Brett nachspielen">
+              <span className={`score ${(l.eval.mate != null ? l.eval.mate > 0 : l.eval.cp >= 0) ? 'w' : 'b'}`}>{fmtEval(l.eval)}</span>
+              <span className="pv">{fmtLine(uciLineToSan(fen, l.pv, compact ? 6 : 12), ply)}</span>
+            </button>
+          ))}
+          {!lines.length && <div className="muted small">{new Chess(fen).isGameOver() ? 'Die Partie ist hier zu Ende.' : 'Rechnet …'}</div>}
         </div>
       )}
       {!compact && on && (
-        <div className="row small" style={{ gap: 12 }}>
-          <label className="row" style={{ gap: 6 }}>Tiefe
-            <select className="input" style={{ width: 80, padding: '4px 8px' }} value={s.analysisDepth} onChange={(e) => settings.set({ analysisDepth: +e.target.value })}>
-              {[8, 10, 12, 14, 16, 18, 20, 22].map((d) => <option key={d} value={d}>{d}</option>)}
+        <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <label className="field">Tiefe
+            <select className="input" value={s.analysisDepth} onChange={(e) => settings.set({ analysisDepth: +e.target.value })}>
+              {[...new Set([8, 10, 12, 14, 16, 18, 20, 22, s.analysisDepth])].sort((a, b) => a - b).map((d) => <option key={d} value={d}>{d}</option>)}
             </select>
           </label>
-          <label className="row" style={{ gap: 6 }}>Varianten
-            <select className="input" style={{ width: 70, padding: '4px 8px' }} value={s.engineLines} onChange={(e) => settings.set({ engineLines: +e.target.value })}>
+          <label className="field">Varianten
+            <select className="input" value={s.engineLines} onChange={(e) => settings.set({ engineLines: +e.target.value })}>
               {[1, 2, 3, 4, 5].map((d) => <option key={d} value={d}>{d}</option>)}
             </select>
           </label>
-          <span className="faint tiny">Live-Analyse rechnet bis Tiefe {s.analysisDepth + 4}</span>
         </div>
       )}
     </div>

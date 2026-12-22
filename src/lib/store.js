@@ -49,8 +49,8 @@ export function useStore(store, selector = (s) => s) {
 }
 
 export const settings = createStore('settings', {
-  uiTheme: 'graphite',
-  lastDarkTheme: 'graphite',
+  uiTheme: 'club',
+  lastDarkTheme: 'club',
   board: 'wood',
   pieces: 'wood',
   pieceShadow: false,
@@ -75,8 +75,19 @@ export const progress = createStore('progress', {
   playHistory: [], // games vs engine
 });
 
+/** Calendar day in the user's own time zone (not UTC, which would book late evenings on the wrong day) */
+export function dayKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Tactics puzzles tried today – the daily goal counts only these, not games or lessons */
+export function tacticsToday(tactics) {
+  const today = dayKey();
+  return tactics.history.filter((h) => dayKey(new Date(h.t)) === today).length;
+}
+
 export function bumpActivity(n = 1) {
-  const d = new Date().toISOString().slice(0, 10);
+  const d = dayKey();
   progress.set((s) => ({ activity: { ...s.activity, [d]: (s.activity[d] || 0) + n } }));
 }
 
@@ -84,8 +95,8 @@ export function streakDays(activity) {
   let n = 0;
   const d = new Date();
   // today may be empty – then count from yesterday
-  if (!activity[d.toISOString().slice(0, 10)]) d.setDate(d.getDate() - 1);
-  while (activity[d.toISOString().slice(0, 10)]) { n++; d.setDate(d.getDate() - 1); }
+  if (!activity[dayKey(d)]) d.setDate(d.getDate() - 1);
+  while (activity[dayKey(d)]) { n++; d.setDate(d.getDate() - 1); }
   return n;
 }
 
@@ -97,9 +108,18 @@ if (!settings.get().coordsV2) settings.set({ coords: settings.get().coords === '
 
 export const DESIGN_KEYS = ['board', 'pieces', 'uiTheme', 'lastDarkTheme', 'coords', 'pieceShadow'];
 
-// One-time switch to the new app look (bottom tab bar, graphite cards). Light mode stays light;
-// every other theme can still be picked again under Design.
-if (!settings.get().layoutV3) {
+// One-time switch to the rebuilt look. It only replaces the previous default ("Graphit"): light mode stays
+// light, a theme the user picked stays picked, and Graphit itself is still available under Design.
+if (!settings.get().layoutV4) {
   const cur = settings.get();
-  settings.set(cur.uiTheme === 'ivory' ? { lastDarkTheme: 'graphite', layoutV3: true } : { uiTheme: 'graphite', lastDarkTheme: 'graphite', layoutV3: true });
+  const oldDefault = (t) => t === 'graphite' || (!cur.layoutV3 && t !== 'ivory');
+  settings.set({
+    uiTheme: oldDefault(cur.uiTheme) ? 'club' : cur.uiTheme,
+    lastDarkTheme: oldDefault(cur.lastDarkTheme) ? 'club' : cur.lastDarkTheme,
+    layoutV3: true,
+    layoutV4: true,
+  });
 }
+
+/** The unfinished game against Stockfish, so closing the app or changing tabs does not lose it */
+export const currentGame = createStore('laufend', { game: null });

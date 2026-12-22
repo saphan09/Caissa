@@ -5,38 +5,29 @@ import { saveGames, allGames } from '../lib/db.js';
 import { enqueue } from '../lib/analysisQueue.js';
 import { settings, useStore } from '../lib/store.js';
 import { toast, navigate } from '../components/ui.jsx';
+import { PageHead, Segments, Figure } from '../components/layout.jsx';
+import { FileUp, Download } from 'lucide-react';
 
 export default function ImportPage() {
   const s = useStore(settings);
   const [tab, setTab] = useState('chesscom');
   return (
-    <div className="stack-24">
-      <div>
-        <h1>Partien importieren</h1>
-        <p className="muted">Lade deine Partien von Chess.com, als PGN-Datei oder per Copy & Paste. Nach dem Import analysiert Stockfish jede Partie direkt in deinem Browser.</p>
-      </div>
-      <div className="tabs">
-        <button className={`tab ${tab === 'chesscom' ? 'active' : ''}`} onClick={() => setTab('chesscom')}>Chess.com</button>
-        <button className={`tab ${tab === 'file' ? 'active' : ''}`} onClick={() => setTab('file')}>PGN-Datei</button>
-        <button className={`tab ${tab === 'paste' ? 'active' : ''}`} onClick={() => setTab('paste')}>PGN einfügen</button>
-      </div>
+    <div className="stack-24" style={{ maxWidth: 720, margin: '0 auto' }}>
+      <PageHead title="Partien holen" text="Stockfish analysiert neue Partien danach direkt auf deinem Gerät." />
+      <Segments label="Quelle" items={[['chesscom', 'Chess.com'], ['file', 'PGN-Datei'], ['paste', 'PGN-Text']]} value={tab} onChange={setTab} />
       {tab === 'chesscom' && <ChessCom s={s} />}
       {tab === 'file' && <PgnFile />}
       {tab === 'paste' && <PgnPaste />}
-      <div className="card tight small muted">
-        <strong>Hinweis zur Chess.com-Schnittstelle:</strong> CAISSA nutzt die öffentliche „Published-Data API“ von Chess.com. Sie benötigt keinen API-Schlüssel und kein Passwort – es werden nur öffentlich sichtbare Partien abgerufen (Live-Partien und Täglich-Schach, monatsweise). Private Daten oder Partien von Turnieren mit Sichtsperre sind nicht abrufbar.
-      </div>
     </div>
   );
 }
 
 function AfterImport({ added, total, ids, autoAnalyse }) {
   return (
-    <div className="notice good">
-      {added} neue Partien gespeichert{total > added ? ` (${total - added} waren bereits vorhanden)` : ''}.
-      {autoAnalyse && added > 0 ? ' Die Analyse läuft im Hintergrund.' : ''}{' '}
-      <a href="#/partien">Zu meinen Partien →</a>
-      {ids?.length === 1 && <> · <a href={`#/analyse/${encodeURIComponent(ids[0])}`}>Partie öffnen →</a></>}
+    <div className="notice good stack">
+      <strong>{added ? `${added} neue ${added === 1 ? 'Partie' : 'Partien'} gespeichert` : 'Alles schon da, keine neuen Partien'}</strong>
+      <span>{total > added && added > 0 ? `${total - added} waren schon vorhanden. ` : ''}{autoAnalyse && added > 0 ? 'Die Analyse läuft im Hintergrund.' : ''}</span>
+      <a className="btn sm" style={{ alignSelf: 'flex-start' }} href={ids?.length === 1 ? `#/analyse/${encodeURIComponent(ids[0])}` : '#/partien'}>{ids?.length === 1 ? 'Partie ansehen' : 'Zu deinen Partien'}</a>
     </div>
   );
 }
@@ -85,64 +76,45 @@ function ChessCom({ s }) {
   }
 
   return (
-    <div className="grid g2">
+    <div className="stack-24">
       <div className="card stack-16">
-        <h3>Chess.com-Benutzername</h3>
-        <label className="field">Benutzername
-          <input className="input" value={user} onChange={(e) => setUser(e.target.value)} placeholder="z. B. hikaru" onKeyDown={(e) => e.key === 'Enter' && run()} />
+        <label className="field">Dein Name auf Chess.com
+          <input className="input" autoCapitalize="none" autoCorrect="off" spellCheck="false" value={user} onChange={(e) => setUser(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && run()} />
         </label>
-        <div className="grid g2" style={{ gap: 16 }}>
+        <div className="filter-row" style={{ gridTemplateColumns: '1fr 1fr' }}>
           <label className="field">Zeitraum
             <select className="input" value={months} onChange={(e) => setMonths(+e.target.value)}>
-              {[1, 2, 3, 6, 12, 24].map((m) => <option key={m} value={m}>Letzte {m} {m === 1 ? 'Monat' : 'Monate'}</option>)}
+              {[1, 2, 3, 6, 12, 24].map((m) => <option key={m} value={m}>{m === 1 ? 'Letzter Monat' : `${m} Monate`}</option>)}
             </select>
           </label>
-          <label className="field">Maximal
+          <label className="field">Höchstens
             <select className="input" value={max} onChange={(e) => setMax(+e.target.value)}>
               {[25, 50, 100, 250, 500].map((m) => <option key={m} value={m}>{m} Partien</option>)}
             </select>
           </label>
         </div>
-        <label className="row small" style={{ cursor: 'pointer' }}>
-          <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Neue Partien automatisch analysieren (die neuesten 20)
-        </label>
-        <button className="btn primary" disabled={busy || !user.trim()} onClick={run}>{busy ? 'Lade …' : 'Partien abrufen'}</button>
-        {prog && <div className="small muted">{prog}</div>}
+        <label className="check"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Die neuesten 20 gleich analysieren</label>
+        <button className="btn primary big" disabled={busy || !user.trim()} onClick={run}>{busy ? prog || 'Verbinde mit Chess.com …' : 'Partien abrufen'}</button>
         {error && <div className="notice bad">{error}</div>}
         {result && <AfterImport {...result} autoAnalyse={auto} />}
         {blocked && <ManualChessCom user={user.trim()} months={months} auto={auto} />}
+        <p className="muted small">Du brauchst kein Passwort. CAISSA liest nur, was auf Chess.com öffentlich sichtbar ist.</p>
       </div>
-      <div className="card stack-16">
-        <h3>Profil</h3>
-        {profile ? (
-          <div className="stack-16">
-            <div className="row" style={{ gap: 16 }}>
-              {profile.profile.avatar ? <img src={profile.profile.avatar} alt="" width="56" height="56" style={{ borderRadius: 12 }} /> : <div className="avatar">♟</div>}
-              <div>
-                <strong style={{ fontSize: 18 }}>{profile.profile.title ? <span className="badge gold">{profile.profile.title}</span> : null} {profile.profile.username}</strong>
-                <div className="small muted">{profile.profile.name || ''} {profile.profile.league ? `· Liga ${profile.profile.league}` : ''}</div>
-              </div>
-            </div>
-            <div className="grid g2" style={{ gap: 12 }}>
-              {['chess_rapid', 'chess_blitz', 'chess_bullet', 'chess_daily', 'tactics'].map((k) => {
-                const v = profile.stats?.[k];
-                if (!v) return null;
-                const cur = v.last?.rating ?? v.highest?.rating;
-                return (
-                  <div key={k} className="card tight">
-                    <div className="stat-label">{{ chess_rapid: 'Rapid', chess_blitz: 'Blitz', chess_bullet: 'Bullet', chess_daily: 'Täglich', tactics: 'Taktik' }[k]}</div>
-                    <div className="stat-value" style={{ fontSize: 22 }}>{cur}</div>
-                    {v.record && <div className="tiny faint">{v.record.win}S / {v.record.draw}R / {v.record.loss}N</div>}
-                    {v.best && <div className="tiny faint">Bestwert {v.best.rating}</div>}
-                  </div>
-                );
-              })}
-            </div>
+      {profile && (
+        <div className="card stack-16">
+          <div className="row" style={{ gap: 14 }}>
+            {profile.profile.avatar && <img src={profile.profile.avatar} alt="" width="52" height="52" style={{ borderRadius: 10 }} />}
+            <div><h3>{profile.profile.title ? `${profile.profile.title} ` : ''}{profile.profile.username}</h3><div className="muted small">{[profile.profile.name, profile.profile.league && `Liga ${profile.profile.league}`].filter(Boolean).join(', ')}</div></div>
           </div>
-        ) : (
-          <p className="muted small">Nach dem Abruf siehst du hier dein Chess.com-Profil mit aktuellen Wertungszahlen. Dein Benutzername wird lokal gespeichert, damit CAISSA deine Partien deiner Farbe zuordnen kann.</p>
-        )}
-      </div>
+          <div className="figures">
+            {[['chess_rapid', 'Rapid'], ['chess_blitz', 'Blitz'], ['chess_bullet', 'Bullet'], ['chess_daily', 'Täglich'], ['tactics', 'Taktik']].map(([k, l]) => {
+              const v = profile.stats?.[k];
+              const cur = v?.last?.rating ?? v?.highest?.rating;
+              return cur ? <Figure key={k} value={cur} label={v.best ? `${l}, Bestwert ${v.best.rating}` : l} /> : null;
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -167,14 +139,12 @@ function ManualChessCom({ user, months, auto }) {
     importText(t);
   }
   return (
-    <div className="notice stack-16" style={{ borderColor: 'var(--gold)' }}>
-      <div>
-        <strong>Direkter Abruf hier nicht möglich.</strong> Diese Seite darf in der aktuellen Umgebung (z. B. der Claude-Vorschau) keine Verbindung zu chess.com aufbauen. Auf einer selbst gehosteten CAISSA-Seite klappt der Abruf mit einem Klick.
-      </div>
-      <div className="small">So geht es trotzdem: Öffne einen Monat unten. Chess.com liefert dann eine PGN-Datei mit allen Partien dieses Monats. Lade die Datei hier hoch oder kopiere den Text in das Feld.</div>
+    <div className="notice stack-16">
+      <div><strong>Chess.com ist gerade nicht erreichbar.</strong> Prüfe deine Internetverbindung und versuch es noch einmal.</div>
+      <div>Es geht auch von Hand: Öffne unten einen Monat, dann bekommst du von Chess.com eine PGN-Datei. Wähle sie hier aus oder füge ihren Text ein.</div>
       <div className="row">
         {monthlyPgnUrls(user, Math.min(months, 12)).map((m) => (
-          <a key={m.url} className="btn sm" href={m.url} target="_blank" rel="noopener noreferrer">⇩ {m.label}</a>
+          <a key={m.url} className="btn sm" href={m.url} target="_blank" rel="noopener noreferrer"><Download size={16} /> {m.label}</a>
         ))}
       </div>
       <label className="btn">PGN-Datei wählen
@@ -207,22 +177,20 @@ function PgnFile() {
   }
   return (
     <div className="card stack-16">
-      <h3>PGN-Datei hochladen</h3>
-      <label className="field">Dein Spielername in den Partien (optional, für die Zuordnung)
-        <input className="input" value={names} onChange={(e) => setNames(e.target.value)} placeholder="z. B. Max Mustermann" />
+      <label className="field">Dein Name in den Partien, falls er dort anders lautet
+        <input className="input" value={names} onChange={(e) => setNames(e.target.value)} />
       </label>
       <label
-        className="card"
-        style={{ borderStyle: 'dashed', textAlign: 'center', cursor: 'pointer', padding: 40 }}
+        className="drop"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => { e.preventDefault(); onFiles([...e.dataTransfer.files]); }}
       >
-        <div style={{ fontSize: 40 }}>⇪</div>
-        <div>PGN-Datei hierher ziehen oder <span className="gold">auswählen</span></div>
-        <div className="small faint">Mehrere Partien pro Datei werden unterstützt</div>
+        <FileUp size={32} aria-hidden="true" />
+        <strong>PGN-Datei auswählen</strong>
+        <span className="muted small">Eine Datei darf viele Partien enthalten</span>
         <input type="file" accept=".pgn,.txt,application/x-chess-pgn" multiple hidden onChange={(e) => onFiles([...e.target.files])} />
       </label>
-      <label className="row small"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Automatisch analysieren</label>
+      <label className="check"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Gleich analysieren</label>
       {errors.length > 0 && <div className="notice bad small">{errors.slice(0, 5).map((e) => <div key={e}>{e}</div>)}</div>}
       {res && <AfterImport {...res} autoAnalyse={auto} />}
     </div>
@@ -246,20 +214,14 @@ function PgnPaste() {
   }
   return (
     <div className="card stack-16">
-      <h3>PGN-Text einfügen</h3>
-      <textarea className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder={'[Event "Vereinsmeisterschaft"]\n[White "Ich"]\n[Black "Gegner"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 ...'} />
-      <div className="row">
-        <label className="field" style={{ minWidth: 220 }}>Ich habe gespielt mit
-          <select className="input" value={color} onChange={(e) => setColor(e.target.value)}>
-            <option value="auto">automatisch (über Spielernamen)</option>
-            <option value="w">Weiß</option>
-            <option value="b">Schwarz</option>
-          </select>
-        </label>
-        <div className="spacer" />
-        <label className="row small"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Analysieren</label>
-        <button className="btn primary" disabled={!text.trim()} onClick={go}>Importieren</button>
-      </div>
+      <textarea className="input" aria-label="PGN-Text" value={text} onChange={(e) => setText(e.target.value)} placeholder={'[Event "Vereinsmeisterschaft"]\n[White "Ich"]\n[Black "Gegner"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 ...'} />
+      <label className="field">Du hast gespielt mit
+        <select className="input" value={color} onChange={(e) => setColor(e.target.value)}>
+          <option value="auto">Am Namen erkennen</option><option value="w">Weiß</option><option value="b">Schwarz</option>
+        </select>
+      </label>
+      <label className="check"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Gleich analysieren</label>
+      <button className="btn primary big" disabled={!text.trim()} onClick={go}>Importieren</button>
       {errors.length > 0 && <div className="notice bad small">{errors.slice(0, 5).map((e) => <div key={e}>{e}</div>)}</div>}
       {res && <AfterImport {...res} autoAnalyse={auto} />}
     </div>

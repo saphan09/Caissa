@@ -1,13 +1,15 @@
 // Interactive line trainer: the learner plays their side's moves, the opponent's replies are played automatically.
 import { useEffect, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
+import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Lightbulb, RotateCcw } from 'lucide-react';
 import Board from './Board.jsx';
+import { Stage } from './layout.jsx';
 import { fmtSan, fmtLine } from '../lib/notation.js';
 import { soundForMove, playSound } from '../lib/sound.js';
 import { describeMove } from '../lib/explain.js';
 import { settings, useStore } from '../lib/store.js';
 
-export default function LinePlayer({ moves, side, mode = 'learn', onComplete, title, autoStart = true, size, orientation: orientProp }) {
+export default function LinePlayer({ moves, side, mode = 'learn', onComplete, title, autoStart = true, orientation: orientProp, head, footer }) {
   useStore(settings, (s) => s.notation);
   const [ply, setPly] = useState(0);
   const [errors, setErrors] = useState(0);
@@ -53,7 +55,7 @@ export default function LinePlayer({ moves, side, mode = 'learn', onComplete, ti
     if (!learnerTurn) return false;
     if (m.san === expected[0]) {
       soundForMove(m);
-      setFeedback({ kind: 'good', text: expected[1] ? `✓ ${fmtSan(m.san)} – ${expected[1]}` : `✓ ${fmtSan(m.san)} ist richtig.` });
+      setFeedback({ kind: 'good', text: expected[1] ? `${fmtSan(m.san)} ist richtig. ${expected[1]}` : `${fmtSan(m.san)} ist richtig.` });
       setWrongHere(0);
       setPly(ply + 1);
       return true;
@@ -83,52 +85,63 @@ export default function LinePlayer({ moves, side, mode = 'learn', onComplete, ti
 
   const comment = ply > 0 ? moves[ply - 1][1] : null;
 
+  const watch = mode === 'watch';
+  const restart = () => { setPly(0); setErrors(0); setWrongHere(0); setDone(false); setFeedback(null); completed.current = false; };
+  const forward = () => { if (ply < moves.length) { soundForMove(new Chess(fen).move(moves[ply][0])); setPly(ply + 1); } };
+  const said = comment || (ply > 0 ? `${describeMove(before(moves, ply - 1), moves[ply - 1][0])}.` : 'Tippe auf „Weiter“, um die Züge durchzugehen.');
+
   return (
-    <div className="board-layout">
-      <div className="board-col">
-        <Board fen={fen} orientation={orientation} lastMove={lastMove} onMove={onMove} movable={learnerTurn ? (side === 'w' ? 'white' : 'black') : 'none'} shapes={shapes} size={size} />
-        {mode === 'watch' && (
-          <div className="row" style={{ justifyContent: 'center' }}>
-            <button className="btn" onClick={() => setPly(0)}>⏮</button>
-            <button className="btn" onClick={() => setPly(Math.max(0, ply - 1))}>◀</button>
-            <button className="btn primary" onClick={() => { if (ply < moves.length) { soundForMove(new Chess(fen).move(moves[ply][0])); setPly(ply + 1); } }}>▶ Weiter</button>
-            <button className="btn" onClick={() => setPly(moves.length)}>⏭</button>
+    <Stage
+      bars={watch ? 56 : 0}
+      board={<>
+        <Board fen={fen} orientation={orientation} lastMove={lastMove} onMove={onMove} movable={learnerTurn ? (side === 'w' ? 'white' : 'black') : 'none'} shapes={shapes} />
+        {watch && (
+          <div className="stage-controls line-controls">
+            <button className="btn" aria-label="Zum Anfang" disabled={!ply} onClick={() => setPly(0)}><ChevronFirst size={22} /></button>
+            <button className="btn" aria-label="Zug zurück" disabled={!ply} onClick={() => setPly(ply - 1)}><ChevronLeft size={22} /></button>
+            <button className="btn active" disabled={ply >= moves.length} onClick={forward}>Weiter <ChevronRight size={20} /></button>
+            <button className="btn" aria-label="Zum Ende" disabled={ply >= moves.length} onClick={() => setPly(moves.length)}><ChevronLast size={22} /></button>
           </div>
         )}
-      </div>
-      <div className="stack-16">
-        <div className="card stack">
-          {title && <h3 style={{ margin: 0 }}>{title}</h3>}
-          <div className="mono small" style={{ lineHeight: 1.9 }}>
-            {moves.map(([san], i) => (
-              <span key={i} className={mode === 'watch' ? 'clickable' : ''} onClick={() => mode === 'watch' && setPly(i + 1)} style={{ marginRight: 6, opacity: i < ply ? 1 : 0.28, color: i === ply - 1 ? 'var(--gold-2)' : undefined, fontWeight: i === ply - 1 ? 700 : 400 }}>
-                {i < ply || mode === 'watch' ? (i % 2 === 0 ? fmtLine([san], i) : fmtSan(san)) : i % 2 === 0 ? `${i / 2 + 1}.?` : '?'}
-              </span>
-            ))}
-          </div>
-          {mode !== 'watch' && !done && (
-            <div className="small muted">{learnerTurn ? `Du bist am Zug (${side === 'w' ? 'Weiß' : 'Schwarz'}). Finde den Theoriezug.` : 'Gegner zieht …'}</div>
-          )}
-          {feedback && mode !== 'watch' && <div className={`notice small ${feedback.kind === 'good' ? 'good' : 'bad'}`}>{feedback.text}</div>}
-          {mode === 'watch' && comment && <div className="notice small explain">{comment}</div>}
-          {mode === 'watch' && !comment && ply > 0 && <div className="notice small explain">{describeMove(new Chess(moves.slice(0, ply - 1).reduce((cc, [s]) => { cc.move(s); return cc; }, new Chess()).fen()).fen(), moves[ply - 1][0])}.</div>}
-          {done && mode !== 'watch' && (
-            <div className="notice gold stack" style={{ gap: 6 }}>
-              <strong>Variante abgeschlossen!</strong>
-              <span className="small">{errors === 0 ? 'Fehlerfrei – ausgezeichnet!' : `${errors} ${errors === 1 ? 'Fehler' : 'Fehler'} – wiederhole die Variante, bis sie sitzt.`}</span>
-              <div><button className="btn sm" onClick={() => { setPly(0); setErrors(0); setDone(false); setFeedback(null); completed.current = false; }}>↻ Noch einmal</button></div>
-            </div>
-          )}
-          {mode !== 'watch' && !done && (
-            <div className="row">
-              <button className="btn sm" onClick={() => { setWrongHere(3); setErrors((e) => e + 1); }} disabled={!learnerTurn}>💡 Zug zeigen</button>
-              <button className="btn sm ghost" onClick={() => { setPly(0); setErrors(0); setFeedback(null); }}>↻ Neustart</button>
-            </div>
-          )}
+      </>}
+      controls={footer}
+    >
+      {watch && <div className="notice" role="status">{ply > 0 && <strong>{fmtLine([moves[ply - 1][0]], ply - 1)} </strong>}{said}</div>}
+      {!watch && !done && !feedback && <div className="notice">{learnerTurn ? `Du bist mit ${side === 'w' ? 'Weiß' : 'Schwarz'} am Zug. Welcher Zug gehört hierher?` : 'Der Gegner zieht …'}</div>}
+      {!watch && !done && feedback && <div className={`notice ${feedback.kind === 'good' ? 'good' : 'bad'}`} role="status">{feedback.text}</div>}
+      {!watch && done && (
+        <div className="notice good stack">
+          <strong>Variante abgeschlossen</strong>
+          <span>{errors === 0 ? 'Alles richtig.' : `${errors} Fehler. Wiederhole sie, bis sie sitzt.`}</span>
+          <div><button className="btn sm" onClick={restart}><RotateCcw size={16} /> Noch einmal</button></div>
+        </div>
+      )}
+      {!watch && !done && (
+        <div className="row">
+          <button className="btn sm" onClick={() => { setWrongHere(3); setErrors((e) => e + 1); }} disabled={!learnerTurn}><Lightbulb size={17} /> Zug zeigen</button>
+          <button className="btn sm" onClick={restart}><RotateCcw size={16} /> Neu beginnen</button>
+        </div>
+      )}
+      {head}
+      <div className="card stack">
+        {title && <h3>{title}</h3>}
+        <div className="line-moves">
+          {moves.map(([san], i) => (
+            <span key={i} className={watch ? 'clickable' : ''} onClick={() => watch && setPly(i + 1)} style={{ color: i === ply - 1 ? 'var(--gold)' : i < ply ? undefined : 'var(--text-3)' }}>
+              {i < ply || watch ? (i % 2 === 0 ? fmtLine([san], i) : fmtSan(san)) : i % 2 === 0 ? `${i / 2 + 1}. ?` : '?'}
+            </span>
+          ))}
         </div>
       </div>
-    </div>
+    </Stage>
   );
+}
+
+/** Position before move number `ply` of a line */
+function before(moves, ply) {
+  const c = new Chess();
+  for (let i = 0; i < ply; i++) c.move(moves[i][0]);
+  return c.fen();
 }
 
 function pieceName(p) { return { p: 'dem Bauern', n: 'dem Springer', b: 'dem Läufer', r: 'dem Turm', q: 'der Dame', k: 'dem König' }[p]; }

@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Chess, validateFen } from 'chess.js';
+import { Undo2, Handshake, Flag, FlipVertical2, Gauge, Shuffle, Search } from 'lucide-react';
 import Board from '../components/Board.jsx';
-import { EvalBar, MoveList, navigate, toast } from '../components/ui.jsx';
+import { EvalBar, MoveList, MoveStrip, MiniBoard, navigate, toast, askConfirm } from '../components/ui.jsx';
+import { Stage, Section, LinkRow, PageHead } from '../components/layout.jsx';
 import { Engine } from '../lib/engine.js';
 import { START_FEN, uciToObj, VALUES } from '../lib/chessutil.js';
 import { soundForMove, playSound } from '../lib/sound.js';
 import { saveGames, gameKey } from '../lib/db.js';
 import { enqueue } from '../lib/analysisQueue.js';
-import { settings, progress, useStore, bumpActivity } from '../lib/store.js';
-import { ENDGAMES, endgameById } from '../data/endgames.js';
+import { settings, progress, currentGame, useStore, bumpActivity, dayKey } from '../lib/store.js';
+import { endgameById, endgameSolved } from '../data/endgames.js';
 
 export const LEVELS = [
   { n: 1, elo: 600, skill: 0, depth: 1, time: 50 },
@@ -27,61 +29,78 @@ const TCS = [
   { id: '600+0', label: 'Rapid 10+0' }, { id: '900+10', label: 'Rapid 15+10' }, { id: '1800+0', label: 'Klassisch 30+0' }, { id: 'none', label: 'Ohne Uhr' },
 ];
 
+const LEVEL_NAMES = ['Anfänger', 'Einsteiger', 'Hobbyspieler', 'Hobbyspieler', 'Vereinsspieler', 'Vereinsspieler', 'Starker Vereinsspieler', 'Experte', 'Meister', 'Großmeister'];
+
 export default function Play() {
   const params = new URLSearchParams(window.location.hash.split('?')[1] || '');
   const eg = params.get('endspiel') ? endgameById(params.get('endspiel')) : null;
   const qFen = params.get('fen');
+  const custom = eg || (qFen && validateFen(qFen).ok);
+  const saved = currentGame.get().game;
   const [setup, setSetup] = useState({
-    level: +(localStorage.getItem('caissa:level') || 5),
-    tc: params.get('tc')?.replace(' ', '+') || (eg || qFen ? 'none' : '600+0'),
-    color: eg ? eg.color : 'w',
-    fen: eg ? eg.fen : qFen && validateFen(qFen).ok ? qFen : START_FEN,
+    level: eg ? 10 : +(localStorage.getItem('caissa:level') || 5),
+    tc: params.get('tc')?.replace(' ', '+') || (custom ? 'none' : '600+0'),
+    color: eg ? eg.color : 'w', // w | b | random
+    fen: eg ? eg.fen : custom ? qFen : START_FEN,
     endgame: eg?.id || null,
   });
-  const [game, setGame] = useState(null);
-  if (!game) return <Setup setup={setup} setSetup={setSetup} onStart={(s) => { localStorage.setItem('caissa:level', s.level); setGame({ ...s, key: Date.now() }); }} />;
-  return <Game key={game.key} cfg={game} onNew={() => setGame(null)} onRematch={() => setGame({ ...game, color: game.color === 'w' ? 'b' : 'w', key: Date.now() })} />;
+  // coming back to "Spielen" picks up the unfinished game right where it stopped
+  const [game, setGame] = useState(() => (saved && !custom ? { ...saved.cfg, resume: saved, key: 1 } : null));
+
+  async function start(cfg) {
+    if (currentGame.get().game && !(await askConfirm('Du hast noch eine laufende Partie. Neue Partie beginnen und die alte verwerfen?', 'Neue Partie'))) return;
+    currentGame.set({ game: null });
+    if (!cfg.endgame) localStorage.setItem('caissa:level', cfg.level);
+    setGame({ ...cfg, color: cfg.color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : cfg.color, resume: null, key: Date.now() });
+  }
+  if (!game) return <Setup setup={setup} setSetup={setSetup} onStart={() => start(setup)} />;
+  return <Game key={game.key} cfg={game} onNew={() => { currentGame.set({ game: null }); setGame(null); }} onRematch={() => start({ ...game, color: game.endgame ? game.color : game.color === 'w' ? 'b' : 'w' })} />;
 }
 
 function Setup({ setup, setSetup, onStart }) {
   const eg = setup.endgame ? endgameById(setup.endgame) : null;
+  const set = (patch) => setSetup({ ...setup, ...patch });
+  const own = setup.fen !== START_FEN;
   return (
-    <div className="grid g2" style={{ alignItems: 'start' }}>
-      <div className="card stack-16">
-        <h2>Partie gegen Stockfish</h2>
-        <label className="field">Spielstärke: Stufe {setup.level} (ca. {LEVELS[setup.level - 1].elo} Elo)
-          <input type="range" min="1" max="10" value={setup.level} onChange={(e) => setSetup({ ...setup, level: +e.target.value })} />
-        </label>
-        <div className="field"><span>Bedenkzeit</span>
-          <div className="row">
-            {TCS.map((t) => <button key={t.id} className={`btn sm ${setup.tc === t.id ? 'active' : ''}`} onClick={() => setSetup({ ...setup, tc: t.id })}>{t.label}</button>)}
-          </div>
-        </div>
-        <div className="field"><span>Deine Farbe</span>
-          <div className="row">
-            <button className={`btn ${setup.color === 'w' ? 'active' : ''}`} onClick={() => setSetup({ ...setup, color: 'w' })}>♔ Weiß</button>
-            <button className={`btn ${setup.color === 'b' ? 'active' : ''}`} onClick={() => setSetup({ ...setup, color: 'b' })}>♚ Schwarz</button>
-            <button className="btn" onClick={() => setSetup({ ...setup, color: Math.random() < 0.5 ? 'w' : 'b' })}>🎲 Zufall</button>
-          </div>
-        </div>
-        {setup.fen !== START_FEN && (
-          <div className="notice gold small">
-            {eg ? <><strong>Endspiel-Übung: {eg.name}</strong><br />{eg.goal}<br /><span className="muted">Tipp: {eg.tip}</span></> : 'Die Partie startet aus einer eigenen Stellung.'}
-            <div><button className="btn sm ghost" onClick={() => setSetup({ ...setup, fen: START_FEN, endgame: null })}>Normale Grundstellung</button></div>
-          </div>
-        )}
-        <button className="btn primary" style={{ padding: 14, fontSize: 16 }} onClick={() => onStart(setup)}>♞ Partie starten</button>
-      </div>
-      <div className="card stack-16">
-        <h3>Endspiel-Grundstellungen üben</h3>
-        <p className="small muted">Spiele die wichtigsten Endspiele gegen die volle Engine-Stärke. Ideal, wenn dein Trainer Endspiel-Schwächen erkannt hat.</p>
-        <div className="stack">
-          {ENDGAMES.map((e) => (
-            <div key={e.id} className={`list-item clickable ${setup.endgame === e.id ? 'active' : ''}`} style={{ borderColor: setup.endgame === e.id ? 'var(--gold)' : undefined }} onClick={() => setSetup({ ...setup, fen: e.fen, color: e.color, endgame: e.id, tc: 'none', level: 10 })}>
-              <div className="avatar">♔</div>
-              <div className="stack" style={{ gap: 0 }}><strong className="small">{e.name}</strong><span className="tiny faint">{e.type} · {e.goal}</span></div>
+    <div className="stack-24">
+      <PageHead title={eg ? eg.name : 'Gegen Stockfish spielen'} text={eg ? eg.goal : own ? 'Die Partie beginnt aus deiner eigenen Stellung.' : null} />
+      <div className="grid g2">
+        <div className="stack-24">
+          {own && (
+            <div className="stack">
+              <div style={{ maxWidth: 340 }}><MiniBoard fen={setup.fen} orientation={setup.color === 'b' ? 'black' : 'white'} /></div>
+              {eg && <div className="notice"><strong>Tipp:</strong> {eg.tip}</div>}
             </div>
-          ))}
+          )}
+          {!eg && (
+            <Section title="Stärke">
+              <div className="card stack">
+                <div className="row between"><strong>Stufe {setup.level}: {LEVEL_NAMES[setup.level - 1]}</strong><span className="muted">etwa {LEVELS[setup.level - 1].elo} Elo</span></div>
+                <input type="range" aria-label="Spielstärke" min="1" max="10" value={setup.level} onChange={(e) => set({ level: +e.target.value })} />
+              </div>
+            </Section>
+          )}
+          {!eg && (
+            <Section title="Deine Farbe">
+              <div className="choices">
+                {[['w', 'Weiß'], ['b', 'Schwarz'], ['random', 'Zufall']].map(([k, l]) => (
+                  <button key={k} className={`choice ${setup.color === k ? 'active' : ''}`} aria-pressed={setup.color === k} onClick={() => set({ color: k })}>{k === 'random' ? <Shuffle size={17} /> : <span className={`player-dot ${k}`} />}{l}</button>
+                ))}
+              </div>
+            </Section>
+          )}
+        </div>
+        <div className="stack-24">
+          <Section title="Bedenkzeit">
+            <div className="choices">
+              {TCS.map((t) => { const [kind, time] = t.id === 'none' ? ['Ohne Uhr', ''] : t.label.split(' '); return <button key={t.id} className={`choice ${setup.tc === t.id ? 'active' : ''}`} aria-pressed={setup.tc === t.id} onClick={() => set({ tc: t.id })}><span>{time || kind}{time && <small>{kind}</small>}</span></button>; })}
+            </div>
+          </Section>
+          <button className="btn primary big wide" onClick={onStart}>Partie starten</button>
+          <div className="rows">
+            {own ? <button className="link-row" onClick={() => setSetup({ ...setup, fen: START_FEN, endgame: null, tc: '600+0', level: +(localStorage.getItem('caissa:level') || 5) })}><span className="link-row-main"><strong>Stattdessen eine normale Partie spielen</strong></span></button> : null}
+            <LinkRow piece="wK" title="Endspiele üben" text="Grundstellungen gegen Stockfish" href="#/endspiele" />
+          </div>
         </div>
       </div>
     </div>
@@ -100,9 +119,9 @@ function Game({ cfg, onNew, onRematch }) {
   const lvl = LEVELS[cfg.level - 1];
   const [base, inc] = cfg.tc === 'none' ? [null, 0] : cfg.tc.split('+').map(Number);
   const engine = useRef(null);
-  const [moves, setMoves] = useState([]); // move objects
+  const [moves, setMoves] = useState(() => { const c = new Chess(cfg.fen); return (cfg.resume?.sans || []).map((san) => c.move(san)); }); // move objects
   const [view, setView] = useState(null); // ply being viewed (null = live)
-  const [clock, setClock] = useState({ w: base ? base * 1000 : null, b: base ? base * 1000 : null });
+  const [clock, setClock] = useState(cfg.resume?.clock || { w: base ? base * 1000 : null, b: base ? base * 1000 : null });
   const [over, setOver] = useState(null); // {result, reason}
   const [thinking, setThinking] = useState(false);
   const [showEval, setShowEval] = useState(false);
@@ -110,6 +129,8 @@ function Game({ cfg, onNew, onRematch }) {
   const [orientation, setOrientation] = useState(cfg.color === 'w' ? 'white' : 'black');
   const [savedId, setSavedId] = useState(null);
   const lastTick = useRef(Date.now());
+  const clockRef = useRef(clock);
+  clockRef.current = clock;
 
   const chess = new Chess(cfg.fen);
   const fens = [chess.fen()];
@@ -123,6 +144,18 @@ function Game({ cfg, onNew, onRematch }) {
     engine.current.init().then(() => engine.current.newGame()).catch(() => toast('Stockfish konnte nicht geladen werden', 'bad'));
     return () => engine.current?.terminate();
   }, []);
+
+  // keep the unfinished game on this device: after every move and when the page is left
+  useEffect(() => {
+    const store = () => {
+      const { resume, key, ...plain } = cfg;
+      currentGame.set({ game: over || !moves.length ? null : { cfg: plain, sans: moves.map((m) => m.san), clock: clockRef.current } });
+    };
+    store();
+    window.addEventListener('pagehide', store);
+    return () => { window.removeEventListener('pagehide', store); if (!over && moves.length) store(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moves, over]);
 
   // game end detection
   useEffect(() => {
@@ -212,7 +245,7 @@ function Game({ cfg, onNew, onRematch }) {
       blackElo: cfg.color === 'b' ? null : lvl.elo,
       result: over.result,
       termination: over.reason,
-      date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+      date: dayKey().replace(/-/g, '.'),
       endTime: Date.now(),
       startFen: cfg.fen,
       sans: moves.map((m) => m.san),
@@ -257,64 +290,70 @@ function Game({ cfg, onNew, onRematch }) {
   const captured = capturedPieces(fen);
   const top = orientation === 'white' ? 'b' : 'w';
   const bottom = top === 'w' ? 'b' : 'w';
-  const name = (c) => (c === cfg.color ? s.displayName : `Stockfish · Stufe ${cfg.level}`);
-  const myResultText = over ? (over.result === '1/2-1/2' ? 'Remis' : ((over.result === '1-0') === (cfg.color === 'w') ? 'Du hast gewonnen!' : 'Stockfish gewinnt')) : '';
+  const name = (c) => (c === cfg.color ? s.displayName : `Stockfish, Stufe ${cfg.level}`);
+  const eg = cfg.endgame ? endgameById(cfg.endgame) : null;
+  const score = over ? (over.result === '1/2-1/2' ? 0.5 : (over.result === '1-0') === (cfg.color === 'w') ? 1 : 0) : null;
+  const headline = !over ? '' : eg && endgameSolved(eg.id, score) ? 'Geschafft!' : score === 1 ? 'Du hast gewonnen!' : score === 0.5 ? 'Remis' : 'Stockfish gewinnt';
+  const sans = moves.map((m) => m.san);
+  const select = (i) => setView(i === moves.length ? null : i);
+  const bar = (c) => <Bar color={c} name={name(c)} clock={clock[c]} active={turn === c && !over && moves.length > 0} captured={captured[c]} />;
 
   return (
-    <div className="board-layout">
-      <div className="board-col">
-        <Bar color={top} name={name(top)} clock={clock[top]} active={turn === top && !over && moves.length > 0} captured={captured[top]} thinking={thinking && top !== cfg.color} />
+    <Stage
+      dock
+      bars={88}
+      board={<>
+        {bar(top)}
         <div className="board-and-eval">
           {showEval && <EvalBar ev={evalNow} orientation={orientation} />}
           <Board fen={viewFen} orientation={orientation} lastMove={lastMove} onMove={onMove} movable={view != null || over ? 'none' : cfg.color === 'w' ? 'white' : 'black'} />
         </div>
-        <Bar color={bottom} name={name(bottom)} clock={clock[bottom]} active={turn === bottom && !over && moves.length > 0} captured={captured[bottom]} />
-      </div>
-      <div className="stack-16">
-        <div className="card stack">
-          <div className="row between">
-            <h3 style={{ margin: 0 }}>{cfg.endgame ? endgameById(cfg.endgame)?.name : 'Partie gegen Stockfish'}</h3>
-            <span className="badge gold">≈ {lvl.elo} Elo</span>
-          </div>
-          {cfg.endgame && <div className="small muted">{endgameById(cfg.endgame)?.goal}</div>}
-          {over ? (
-            <div className="notice gold stack" style={{ gap: 6 }}>
-              <strong style={{ fontSize: 18 }}>{myResultText}</strong>
-              <span className="small">{over.reason} · {over.result}</span>
-              <div className="row">
-                {savedId && <button className="btn sm primary" onClick={() => { enqueue([savedId]); navigate(`/analyse/${encodeURIComponent(savedId)}`); }}>⌕ Partie analysieren</button>}
-                <button className="btn sm" onClick={onRematch}>↻ Revanche (Farben tauschen)</button>
-                <button className="btn sm" onClick={onNew}>Neue Partie</button>
-              </div>
-            </div>
-          ) : (
-            <div className="small muted">{thinking ? 'Stockfish denkt nach …' : myTurn ? 'Du bist am Zug.' : ''}</div>
-          )}
-          <MoveList sans={moves.map((m) => m.san)} current={view ?? moves.length} onSelect={(i) => setView(i === moves.length ? null : i)} startPly={(+cfg.fen.split(' ')[5] - 1) * 2 + (cfg.fen.split(' ')[1] === 'b' ? 1 : 0)} />
-          {view != null && <button className="btn sm" onClick={() => setView(null)}>Zur aktuellen Stellung</button>}
-          <div className="row">
-            <button className="btn sm" disabled={!!over || thinking || !moves.length} onClick={takeback}>↶ Zug zurück</button>
-            <button className="btn sm" disabled={!!over} onClick={offerDraw}>½ Remis anbieten</button>
-            <button className="btn sm danger" disabled={!!over || !moves.length} onClick={() => finish(cfg.color === 'w' ? '0-1' : '1-0', 'Aufgegeben')}>⚑ Aufgeben</button>
-            <button className="btn sm" onClick={() => setOrientation(orientation === 'white' ? 'black' : 'white')}>⇅ Drehen</button>
-            <button className={`btn sm ${showEval ? 'active' : ''}`} onClick={() => setShowEval(!showEval)}>± Bewertung</button>
-          </div>
+        {bar(bottom)}
+      </>}
+      controls={over ? (
+        <>
+          <button className="btn" onClick={onNew}>Neue Partie</button>
+          {savedId
+            ? <button className="btn primary" onClick={() => { enqueue([savedId]); navigate(`/analyse/${encodeURIComponent(savedId)}`); }}><Search size={19} /> Analysieren</button>
+            : <button className="btn primary" onClick={onRematch}>Noch einmal</button>}
+        </>
+      ) : (
+        <>
+          <button className="btn" aria-label="Zug zurücknehmen" title="Zug zurücknehmen" disabled={thinking || !moves.length} onClick={takeback}><Undo2 size={21} /></button>
+          <button className="btn" aria-label="Brett drehen" title="Brett drehen" onClick={() => setOrientation(orientation === 'white' ? 'black' : 'white')}><FlipVertical2 size={21} /></button>
+          <button className={`btn ${showEval ? 'active' : ''}`} aria-label="Bewertung anzeigen" title="Bewertung anzeigen" aria-pressed={showEval} onClick={() => setShowEval(!showEval)}><Gauge size={21} /></button>
+          <button className="btn" aria-label="Remis anbieten" title="Remis anbieten" onClick={offerDraw}><Handshake size={21} /></button>
+          <button className="btn danger" aria-label="Aufgeben" title="Aufgeben" disabled={!moves.length} onClick={async () => { if (await askConfirm('Partie aufgeben?', 'Aufgeben')) finish(cfg.color === 'w' ? '0-1' : '1-0', 'Aufgegeben'); }}><Flag size={21} /></button>
+        </>
+      )}
+    >
+      {over ? (
+        <div className="notice gold stack">
+          <h2>{headline}</h2>
+          <span>{over.reason}, {over.result.replace('1/2-1/2', '½:½').replace('-', ':')}</span>
+          <div><button className="btn sm" onClick={onRematch}>{eg ? 'Noch einmal versuchen' : 'Revanche mit vertauschten Farben'}</button></div>
         </div>
-      </div>
-    </div>
+      ) : (
+        <div className="stage-title">
+          <h2>{eg ? eg.name : myTurn ? 'Du bist am Zug' : 'Stockfish denkt nach …'}</h2>
+          <p>{eg ? eg.goal : `Stufe ${cfg.level}, etwa ${lvl.elo} Elo`}</p>
+        </div>
+      )}
+      {sans.length > 0 && <div className="only-stacked"><MoveStrip sans={sans} current={view ?? sans.length} onSelect={select} /></div>}
+      {view != null && <button className="btn sm" onClick={() => setView(null)}>Zur aktuellen Stellung</button>}
+      {sans.length > 0 && <div className="only-wide"><MoveList sans={sans} current={view ?? sans.length} onSelect={select} startPly={(+cfg.fen.split(' ')[5] - 1) * 2 + (cfg.fen.split(' ')[1] === 'b' ? 1 : 0)} /></div>}
+    </Stage>
   );
 }
 
-function Bar({ color, name, clock, active, captured, thinking }) {
-  const low = clock != null && clock < 20000;
+function Bar({ color, name, clock, active, captured }) {
   return (
     <div className="player-bar">
-      <div className="avatar">{color === 'w' ? '♔' : '♚'}</div>
-      <div className="stack" style={{ gap: 0 }}>
-        <strong className="small">{name}{thinking ? ' …' : ''}</strong>
-        <span className="captured">{captured.list}{captured.adv > 0 ? <span className="tiny faint" style={{ letterSpacing: 0 }}> +{captured.adv}</span> : null}</span>
-      </div>
-      <div className={`clock ${active ? 'running' : ''} ${low ? 'low' : ''}`}>{fmtClock(clock)}</div>
+      <span className={`player-dot ${color}`} />
+      <strong>{name}</strong>
+      <span className="captured">{captured.list}</span>
+      {captured.adv > 0 && <span className="muted">+{captured.adv}</span>}
+      {clock != null && <div className={`clock ${active ? 'running' : ''} ${clock < 20000 ? 'low' : ''}`}>{fmtClock(clock)}</div>}
     </div>
   );
 }

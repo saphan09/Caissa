@@ -96,8 +96,9 @@ function rayThemes(chess, from) {
   for (const [df, dr] of DIRS[p.type]) {
     let f = f0 + df, r = r0 + dr, first = null;
     while (f >= 0 && f < 8 && r >= 0 && r < 8) {
-      const t = chess.get(sq(f, r));
-      if (t) {
+      const found = chess.get(sq(f, r));
+      if (found) {
+        const t = { ...found, square: sq(f, r) };
         if (t.color === p.color) break;
         if (!first) first = t;
         else {
