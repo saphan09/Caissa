@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState, useCallback } from 'react';
 import { Chess } from 'chess.js';
 import Board from '../components/Board.jsx';
 import EnginePanel from '../components/EnginePanel.jsx';
-import { EvalBar, MoveList, ClsIcon, Donut, toast, navigate, askConfirm } from '../components/ui.jsx';
+import { ArrowRight, ChevronLeft, ChevronFirst, ChevronLast, FlipVertical2, Star, Share, Trash2, MoveUpRight, Search, Undo2, Play } from 'lucide-react';
+import { EvalBar, MoveList, MoveStrip, ClsIcon, Donut, toast, navigate, askConfirm } from '../components/ui.jsx';
+import { Stage, Segments, Empty } from '../components/layout.jsx';
 import { getGame, onGamesChange, updateGame, deleteGame } from '../lib/db.js';
 import { enqueue } from '../lib/analysisQueue.js';
 import { useQueue } from './Games.jsx';
@@ -12,13 +14,13 @@ import { uciToObj, uciLineToSan, winPct, PHASE_DE, THEME_DE, START_FEN } from '.
 import { myColorOf, openingName } from '../lib/coach.js';
 import { exportPgn, downloadText } from '../lib/pgn.js';
 import { soundForMove, playSound } from '../lib/sound.js';
-import { STRATEGIC_DE } from '../lib/explain.js';
+import { STRATEGIC_DE, cleanText } from '../lib/explain.js';
 import { settings, useStore } from '../lib/store.js';
 import { courseById } from '../data/openings/index.js';
 
-export default function GameAnalysis({ id }) {
+export default function GameAnalysis({ id, startPly = 0 }) {
   const [game, setGame] = useState(undefined);
-  const [ply, setPly] = useState(0);
+  const [ply, setPly] = useState(startPly);
   const [orientation, setOrientation] = useState(null);
   const [variation, setVariation] = useState(null); // {basePly, fens:[], sans:[], idx}
   const [tab, setTab] = useState('report');
@@ -73,8 +75,8 @@ export default function GameAnalysis({ id }) {
     return () => window.removeEventListener('keydown', k);
   });
 
-  if (game === undefined) return <div className="empty">Lädt …</div>;
-  if (game === null) return <div className="empty"><div className="big">♟</div>Partie nicht gefunden. <a href="#/partien">Zurück zur Liste</a></div>;
+  if (game === undefined) return <div className="loading">Lädt …</div>;
+  if (game === null) return <Empty title="Diese Partie gibt es nicht mehr"><a href="#/partien">Zu deinen Partien</a></Empty>;
 
   const isRunning = q.running?.id === game.id;
   const isQueued = q.queued.includes(game.id);
@@ -84,9 +86,9 @@ export default function GameAnalysis({ id }) {
   let lastMove;
   if (retry) { fen = retry.fen; lastMove = undefined; }
   else if (variation) { fen = variation.fens[variation.idx]; lastMove = variation.last[variation.idx]; }
-  else { fen = data.fens[ply]; lastMove = ply ? [data.moves[ply - 1].from, data.moves[ply - 1].to] : undefined; }
-  const cur = !variation && !retry && ply > 0 && an ? an.moves[ply - 1] : null;
-  const curEval = retry ? null : variation ? liveLines[0]?.eval : an ? (ply === 0 ? an.moves[0]?.evalBefore : an.moves[ply - 1]?.evalAfter) : liveLines[0]?.eval;
+  else { const at = Math.min(ply, total); fen = data.fens[at]; lastMove = at ? [data.moves[at - 1].from, data.moves[at - 1].to] : undefined; }
+  const cur = !variation && !retry && ply > 0 && an ? an.moves[Math.min(ply, total) - 1] : null;
+  const curEval = retry ? null : variation ? liveLines[0]?.eval : an ? (ply === 0 ? an.moves[0]?.evalBefore : evalAfterMove(an.moves[Math.min(ply, total) - 1])) : liveLines[0]?.eval;
 
   // chess.com-style symbol on the destination square + tinted from/to squares
   const look = cur ? moveLook(cur) : null;
@@ -150,114 +152,140 @@ export default function GameAnalysis({ id }) {
     setVariation(startVariationFrom(fen, variation ? variation.basePly : ply, pv.slice(0, 12)));
   }
 
-  const timelineData = an ? an.moves.map((m) => ({ w: winPct(m.evalAfter.matedSide ? { mate: m.evalAfter.matedSide === 'w' ? -1 : 1 } : m.evalAfter), cls: m.cls, color: m.color })) : null;
+  const timelineData = an ? an.moves.map((m) => ({ w: winPct(evalAfterMove(m)), cls: m.cls, color: m.color })) : null;
+  const top = orient === 'white' ? 'b' : 'w';
+  const bottom = top === 'w' ? 'b' : 'w';
+  const date = game.endTime ? new Date(game.endTime).toLocaleDateString('de-DE') : (game.date || '').split('.').reverse().join('.');
+  const err = cur && ERROR_CLASSES.includes(cur.cls);
+  // the buttons sit below the board, so on phones bring the board back into view
+  const showBoard = () => { if (window.matchMedia('(max-width: 899px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const startRetry = () => { showBoard(); setRetry({ ply: ply - 1, fen: cur.fenBefore, tries: 0 }); };
+  const playBest = () => { showBoard(); setVariation(startVariationFrom(cur.fenBefore, ply - 1, cur.bestPv.slice(0, 10))); };
+  const bar = (c) => <PlayerBar name={c === 'w' ? game.white : game.black} elo={c === 'w' ? game.whiteElo : game.blackElo} acc={an?.summary[c].accuracy} color={c} />;
+  const status = retry ? { icon: '?', color: '#8a6200', text: retry.solved ? `Richtig, ${fmtSan(an.moves[retry.ply].bestSan)} ist der beste Zug` : 'Finde den besseren Zug' }
+    : variation ? { icon: '↳', color: '#4a7f9f', text: 'Du siehst eine Variante' }
+      : cur ? null
+        : { icon: ply ? Math.ceil(ply / 2) : <Play size={16} fill="currentColor" />, color: '#6b6257', text: ply ? `${fmtSan(game.sans[ply - 1])} wurde gespielt` : an ? 'Geh die Partie Zug für Zug durch' : isRunning ? `Stockfish rechnet: Zug ${q.running.done} von ${q.running.total}` : 'Noch nicht analysiert' };
 
   return (
-    <div className="stack-16">
-      <div className="row between">
-        <div className="stack" style={{ gap: 2 }}>
-          <h2 style={{ margin: 0 }}>{game.white} <span className="faint">({game.whiteElo || '–'})</span> – {game.black} <span className="faint">({game.blackElo || '–'})</span></h2>
-          <div className="small muted">{openingName(game)} · {game.result} · {game.endTime ? new Date(game.endTime).toLocaleDateString('de-DE') : game.date} {game.url && <> · <a href={game.url} target="_blank" rel="noreferrer">auf Chess.com</a></>}</div>
+    <Stage
+      dock
+      bars={136}
+      board={<>
+        {status ? (
+          <div className="verdict" role="status"><span className="verdict-icon" style={{ background: status.color }}>{status.icon}</span><strong>{status.text}</strong>{curEval && <span className="verdict-eval">{fmtEval(curEval)}</span>}</div>
+        ) : <Verdict m={cur} />}
+        {bar(top)}
+        <div className="board-and-eval">
+          <EvalBar ev={curEval} orientation={orient} />
+          <Board fen={fen} orientation={orient} lastMove={lastMove} onMove={onBoardMove} shapes={shapes} movable="turn" badge={badge} highlights={tint} />
         </div>
+        {bar(bottom)}
+      </>}
+      controls={retry ? (
+        <>
+          {!retry.solved && <button className="btn" disabled={retry.hint} onClick={() => setRetry({ ...retry, hint: true })}>Tipp</button>}
+          <button className={`btn ${retry.solved ? 'primary' : ''}`} onClick={() => setRetry(null)}>{retry.solved ? 'Weiter' : 'Abbrechen'}</button>
+        </>
+      ) : variation ? (
+        <>
+          <button className="btn" aria-label="Zurück zur Partie" style={{ flexGrow: 1.6, whiteSpace: 'nowrap' }} onClick={() => setVariation(null)}><Undo2 size={20} /> Partie</button>
+          <button className="btn" aria-label="Zug zurück" onClick={() => stepVariation(-1)}><ChevronLeft size={24} /></button>
+          <button className="btn primary" disabled={variation.idx >= variation.fens.length - 1} onClick={() => stepVariation(1)}>Weiter <ArrowRight size={20} /></button>
+        </>
+      ) : (
+        <>
+          <button className="btn" aria-label="Zum Anfang" title="Zum Anfang (↑)" disabled={!ply} onClick={() => go(0)}><ChevronFirst size={23} /></button>
+          <button className="btn" aria-label="Zug zurück" title="Zug zurück (←)" disabled={!ply} onClick={() => go(ply - 1)}><ChevronLeft size={24} /></button>
+          <button className="btn" aria-label="Zum Ende" title="Zum Ende (↓)" disabled={ply >= total} onClick={() => go(total)}><ChevronLast size={23} /></button>
+          <button className="btn" aria-label="Brett drehen" title="Brett drehen (F)" onClick={() => setOrientation(orient === 'white' ? 'black' : 'white')}><FlipVertical2 size={21} /></button>
+          <button className="btn primary" disabled={ply >= total} onClick={() => go(ply + 1)}>Weiter <ArrowRight size={20} /></button>
+        </>
+      )}
+    >
+      {!variation && !retry && <div className="only-stacked"><MoveStrip sans={game.sans} current={ply} onSelect={go} classes={an?.moves.map((m) => m.cls)} /></div>}
+
+      {!an && (
+        <div className="card stack">
+          {isRunning || isQueued ? (
+            <>
+              <h3>{isRunning ? 'Stockfish analysiert deine Partie' : 'Die Partie wartet auf Stockfish'}</h3>
+              <div className="progress"><div style={{ width: isRunning ? `${(q.running.done / q.running.total) * 100}%` : 0 }} /></div>
+            </>
+          ) : (
+            <>
+              <h3>Lass Stockfish die Partie ansehen</h3>
+              <p className="muted small">Du bekommst zu jedem Zug eine Bewertung und zu jedem Fehler eine Erklärung.</p>
+              <button className="btn primary" onClick={() => enqueue([game.id])}>Partie analysieren</button>
+            </>
+          )}
+        </div>
+      )}
+
+      {!myColor && (
+        <label className="field">Welche Seite hast du gespielt?
+          <select className="input" value="" onChange={(e) => updateGame(game.id, { myColor: e.target.value })}>
+            <option value="">Bitte wählen</option><option value="w">Weiß ({game.white})</option><option value="b">Schwarz ({game.black})</option>
+          </select>
+        </label>
+      )}
+
+      {variation && (
+        <div className="notice info stack">
+          <strong>Variante abseits der Partie</strong>
+          <div className="line-moves">{variation.sans.map((s, i) => (
+            <span key={i} className="clickable" style={{ textDecoration: i + 1 === variation.idx ? 'underline 3px' : undefined, textUnderlineOffset: 5 }} onClick={() => setVariation({ ...variation, idx: i + 1 })}>{fmtLine([s], ((+variation.baseFen.split(' ')[5] - 1) * 2 + (variation.baseFen.split(' ')[1] === 'b' ? 1 : 0)) + i)}</span>
+          ))}</div>
+        </div>
+      )}
+
+      {retry && !retry.solved && (
+        <div className="notice gold">
+          In der Partie kam {fmtSan(an.moves[retry.ply].san)}. Zieh auf dem Brett, was du stattdessen spielen würdest.
+          {retry.hint && <strong> Tipp: Zieh die Figur auf {an.moves[retry.ply].bestUci.slice(0, 2)}.</strong>}
+        </div>
+      )}
+
+      {cur && <MoveCard m={cur} />}
+      {err && (
         <div className="row">
-          {!myColor && (
-            <select className="input" style={{ width: 200 }} value="" onChange={(e) => updateGame(game.id, { myColor: e.target.value })}>
-              <option value="">Ich war … (zuordnen)</option><option value="w">Weiß ({game.white})</option><option value="b">Schwarz ({game.black})</option>
-            </select>
-          )}
-          <button className="btn sm" onClick={() => downloadText(`${game.white}-${game.black}.pgn`.replace(/\s+/g, '_'), exportPgn(game))}>⇩ PGN</button>
-          <button className="btn sm" onClick={() => navigate(`/analyse?fen=${encodeURIComponent(fen)}`)}>Analysebrett</button>
-          <button className="btn sm ghost danger" onClick={async () => { if (await askConfirm('Partie löschen?', 'Löschen')) { await deleteGame(game.id); navigate('/partien'); } }}>Löschen</button>
+          <button className="btn" style={{ flex: 1 }} onClick={startRetry}><Search size={18} /> Selbst finden</button>
+          <button className="btn" style={{ flex: 1 }} onClick={playBest}><Star size={18} /> Besten Zug zeigen</button>
+        </div>
+      )}
+
+      <Segments label="Ansicht" items={[['report', 'Bericht'], ['moves', 'Züge'], ['mistakes', 'Fehler'], ['engine', 'Engine']]} value={tab} onChange={setTab} />
+      {tab === 'report' && (an ? <Report an={an} game={game} myColor={myColor} onJump={go} ply={ply} timeline={<Timeline data={timelineData} ply={ply} onSelect={go} />} /> : <MoveList sans={game.sans} current={ply} onSelect={go} />)}
+      {tab === 'moves' && <MoveList sans={game.sans} current={ply} onSelect={go} classes={an?.moves.map((m) => m.cls)} />}
+      {tab === 'mistakes' && <MistakeList an={an} myColor={myColor} onJump={go} />}
+      {(tab === 'engine' || variation) && <EnginePanel fen={fen} onLines={setLiveLines} onPlayLine={playLine} />}
+
+      <div className="card stack">
+        <div><strong>{openingName(game)}</strong><div className="muted small">{[date, game.result.replace('1/2-1/2', '½:½').replace('-', ':')].filter(Boolean).join(', ')}{game.url && <> · <a href={game.url} target="_blank" rel="noreferrer">auf Chess.com ansehen</a></>}</div></div>
+        <div className="row">
+          <button className="btn sm" aria-pressed={showBest} onClick={() => setShowBest(!showBest)}><MoveUpRight size={17} /> Pfeile {showBest ? 'aus' : 'an'}</button>
+          <button className="btn sm" onClick={() => navigate(`/analyse?fen=${encodeURIComponent(fen)}`)}><Search size={17} /> Aufs Analysebrett</button>
+          <button className="btn sm" onClick={() => downloadText(`${game.white}-${game.black}.pgn`.replace(/\s+/g, '_'), exportPgn(game))}><Share size={17} /> Als PGN</button>
+          <button className="btn sm danger" onClick={async () => { if (await askConfirm('Partie löschen? Das lässt sich nicht rückgängig machen.', 'Löschen')) { await deleteGame(game.id); navigate('/partien'); } }}><Trash2 size={17} /> Löschen</button>
         </div>
       </div>
-
-      <div className="board-layout">
-        <div className="board-col">
-          {cur && <Verdict m={cur} className="show-sm" />}
-          <PlayerBar name={orient === 'white' ? game.black : game.white} elo={orient === 'white' ? game.blackElo : game.whiteElo} acc={an?.summary[orient === 'white' ? 'b' : 'w'].accuracy} color={orient === 'white' ? 'b' : 'w'} />
-          <div className="board-and-eval">
-            <EvalBar ev={curEval} orientation={orient} />
-            <Board fen={fen} orientation={orient} lastMove={lastMove} onMove={onBoardMove} shapes={shapes} movable="turn" badge={badge} highlights={tint} />
-          </div>
-          <PlayerBar name={orient === 'white' ? game.white : game.black} elo={orient === 'white' ? game.whiteElo : game.blackElo} acc={an?.summary[orient === 'white' ? 'w' : 'b'].accuracy} color={orient === 'white' ? 'w' : 'b'} />
-          <div className="row" style={{ justifyContent: 'center' }}>
-            <button className="btn" onClick={() => go(0)} title="Anfang (↑)">⏮</button>
-            <button className="btn" onClick={() => (variation ? stepVariation(-1) : go(ply - 1))} title="Zurück (←)">◀</button>
-            <button className="btn" onClick={() => (variation ? stepVariation(1) : go(ply + 1))} title="Vor (→)">▶</button>
-            <button className="btn" onClick={() => go(total)} title="Ende (↓)">⏭</button>
-            <button className="btn" onClick={() => setOrientation(orient === 'white' ? 'black' : 'white')} title="Brett drehen (F)">⇅</button>
-            <button className={`btn ${showBest ? 'active' : ''}`} onClick={() => setShowBest(!showBest)} title="Pfeile für beste Züge">➚ Pfeile</button>
-          </div>
-          {timelineData && <Timeline data={timelineData} ply={ply} onSelect={go} />}
-        </div>
-
-        <div className="stack-16">
-          {!an && (
-            <div className="card stack">
-              <h3>Partie noch nicht analysiert</h3>
-              {isRunning ? (
-                <>
-                  <div className="small muted">Stockfish analysiert Zug {q.running.done} von {q.running.total} …</div>
-                  <div className="progress"><div style={{ width: `${(q.running.done / q.running.total) * 100}%` }} /></div>
-                </>
-              ) : isQueued ? <div className="small muted">In der Warteschlange …</div> : (
-                <button className="btn primary" onClick={() => enqueue([game.id])}>▶ Mit Stockfish analysieren (Tiefe {settings.get().analysisDepth})</button>
-              )}
-              <div className="tiny faint">Die Analyse läuft lokal in deinem Browser. Die Tiefe stellst du in den Einstellungen oder im Engine-Panel ein.</div>
-            </div>
-          )}
-
-          {variation && (
-            <div className="notice info stack" style={{ gap: 6 }}>
-              <div className="row between"><strong className="small">Variante (abweichend von der Partie)</strong><button className="btn sm" onClick={() => setVariation(null)}>↩ Zurück zur Partie</button></div>
-              <div className="mono small">{variation.sans.map((s, i) => (
-                <span key={i} className="clickable" style={{ marginRight: 6, color: i + 1 === variation.idx ? 'var(--gold-2)' : undefined }} onClick={() => setVariation({ ...variation, idx: i + 1 })}>{fmtLine([s], ((+variation.baseFen.split(' ')[5] - 1) * 2 + (variation.baseFen.split(' ')[1] === 'b' ? 1 : 0)) + i)}</span>
-              ))}</div>
-            </div>
-          )}
-
-          {retry && (
-            <div className={`notice ${retry.solved ? 'good' : 'gold'} stack`} style={{ gap: 6 }}>
-              <strong>{retry.solved ? 'Gelöst! ✓' : 'Finde den besseren Zug'}</strong>
-              <div className="small">{retry.solved ? `Die Engine empfiehlt ${fmtSan(an.moves[retry.ply].bestSan)}.` : `In der Partie wurde ${fmtSan(an.moves[retry.ply].san)} gespielt. Ziehe auf dem Brett. ${retry.tries ? `Versuche: ${retry.tries}` : ''}`}</div>
-              <div className="row">
-                {!retry.solved && retry.tries >= 2 && <button className="btn sm" onClick={() => setRetry({ ...retry, hint: true })}>Tipp</button>}
-                <button className="btn sm" onClick={() => setRetry(null)}>Fertig</button>
-              </div>
-              {retry.hint && !retry.solved && <div className="small muted">Tipp: Die richtige Figur steht auf {an.moves[retry.ply].bestUci.slice(0, 2)}.</div>}
-            </div>
-          )}
-
-          {cur && <MoveCard m={cur} onRetry={() => setRetry({ ply: ply - 1, fen: cur.fenBefore, tries: 0 })} onPlayBest={() => setVariation(startVariationFrom(cur.fenBefore, ply - 1, cur.bestPv.slice(0, 10)))} />}
-
-          <div className="tabs">
-            <button className={`tab ${tab === 'report' ? 'active' : ''}`} onClick={() => setTab('report')}>Bericht</button>
-            <button className={`tab ${tab === 'moves' ? 'active' : ''}`} onClick={() => setTab('moves')}>Züge</button>
-            <button className={`tab ${tab === 'mistakes' ? 'active' : ''}`} onClick={() => setTab('mistakes')}>Fehler</button>
-          </div>
-          {tab === 'report' && (an ? <Report an={an} game={game} myColor={myColor} onJump={go} ply={ply} /> : <MoveList sans={game.sans} current={ply} onSelect={go} />)}
-          {tab === 'moves' && <MoveList sans={game.sans} current={ply} onSelect={go} classes={an?.moves.map((m) => m.cls)} />}
-          {tab === 'mistakes' && <MistakeList an={an} myColor={myColor} onJump={go} />}
-
-          <EnginePanel fen={fen} onLines={setLiveLines} onPlayLine={playLine} />
-        </div>
-      </div>
-    </div>
+    </Stage>
   );
 }
 
 function PlayerBar({ name, elo, acc, color }) {
   return (
     <div className="player-bar">
-      <div className="avatar">{color === 'w' ? '♔' : '♚'}</div>
-      <div className="stack" style={{ gap: 0 }}>
-        <strong>{name}</strong>
-        <span className="tiny faint mono">{elo || ''}</span>
-      </div>
-      {acc != null && <span className="badge gold" style={{ marginLeft: 'auto' }}>Genauigkeit {acc.toFixed(1)}%</span>}
+      <span className={`player-dot ${color}`} />
+      <strong>{name}</strong>{elo ? <span className="muted">{elo}</span> : null}
+      {acc != null && <span className="player-end">{acc.toFixed(1).replace('.', ',')} %</span>}
     </div>
   );
 }
+
+// Checkmate is stored as mate in 0, so the winner is whoever made the move
+const isMate = (m) => m.evalAfter.mate === 0;
+const evalAfterMove = (m) => (isMate(m) ? { mate: m.color === 'w' ? 1 : -1 } : m.evalAfter);
 
 // How a move is presented (symbol, colour, sentence) – mirrors the chess.com game review wording.
 const PHRASE = {
@@ -278,148 +306,115 @@ export function moveLook(m) {
   return { key: m.cls, text: BADGE_TEXT[m.cls], color: c.color, label: c.label, phrase: PHRASE[m.cls] };
 }
 
-function Verdict({ m, className = '' }) {
+const VERDICT_BG = { brilliant: '#159a8b', great: '#2f82b5', best: '#4f9440', excellent: '#5f9a2e', good: '#76866a', book: '#94724e', inaccuracy: '#b98a10', mistake: '#cf7710', blunder: '#cc3f33', miss: '#c24c83' };
+function Verdict({ m }) {
   const look = moveLook(m);
-  const num = Math.floor(m.ply / 2) + 1;
   return (
-    <div className={`move-verdict ${className}`} style={{ borderColor: look.color }}>
-      <span className="move-verdict-icon" style={{ background: look.color }}>{look.text}</span>
-      <strong className="move-verdict-text">{num}{m.color === 'w' ? '.' : '…'} {fmtSan(m.san)} {look.phrase}</strong>
-      <span className="move-verdict-eval mono">{fmtEval(m.evalAfter)}</span>
+    <div className="verdict" role="status">
+      <span className="verdict-icon" style={{ background: VERDICT_BG[look.key] }}>{look.text}</span>
+      <strong>{fmtSan(m.san)} {look.phrase}</strong>
+      <span className="verdict-eval">{isMate(m) ? 'Matt' : fmtEval(m.evalAfter)}</span>
     </div>
   );
 }
 
-function MoveCard({ m, onRetry, onPlayBest }) {
-  const c = CLASSES[m.cls];
+function MoveCard({ m }) {
   const err = ERROR_CLASSES.includes(m.cls);
+  const tags = [
+    m.missedWin && ['bad', 'Verpasster Gewinn'],
+    ...(m.missedMotifs || []).map((t) => ['warn', `Übersehen: ${THEME_DE[t] || t}`]),
+    ...(m.allowedMotifs || []).map((t) => ['bad', `Zugelassen: ${THEME_DE[t] || t}`]),
+    ...(m.tags || []).filter((t) => STRATEGIC_DE[t]).map((t) => ['', STRATEGIC_DE[t]]),
+    err && m.category && ['teal', m.category === 'tactical' ? 'Taktischer Fehler' : 'Strategischer Fehler'],
+  ].filter(Boolean);
   return (
-    <div className="stack" style={{ gap: 12 }}>
-      <Verdict m={m} className="hide-sm" />
-      <div className="card tight explain stack" style={{ gap: 8 }}>
-        <div className="row between">
-          <div className="small" style={{ fontWeight: 600, color: 'var(--teal)' }}>Trainer-Erklärung · <span style={{ color: c.color }}>{c.label}</span></div>
-          <span className="badge">{PHASE_DE[m.phase]}</span>
-        </div>
-        <p className="small" style={{ margin: 0 }}>{m.explanation}</p>
-        {(m.missedMotifs?.length > 0 || m.allowedMotifs?.length > 0 || m.tags?.length > 0 || m.missedWin) && (
-          <div className="row small" style={{ gap: 6 }}>
-            {m.missedWin && <span className="badge" style={{ color: 'var(--miss)' }}>Verpasster Gewinn</span>}
-            {m.missedMotifs?.map((t) => <span key={'m' + t} className="badge warn">übersehen: {THEME_DE[t] || t}</span>)}
-            {m.allowedMotifs?.map((t) => <span key={'a' + t} className="badge bad">zugelassen: {THEME_DE[t] || t}</span>)}
-            {m.tags?.filter((t) => STRATEGIC_DE[t]).map((t) => <span key={'t' + t} className="badge">{STRATEGIC_DE[t]}</span>)}
-            {m.category && err && <span className="badge teal">{m.category === 'tactical' ? 'taktischer Fehler' : 'strategischer Fehler'}</span>}
-          </div>
-        )}
-        {err && (
-          <div className="row">
-            <button className="btn sm primary" onClick={onRetry}>🎯 Selbst finden</button>
-            <button className="btn sm" onClick={onPlayBest}>▶ Engine-Variante nachspielen</button>
-          </div>
-        )}
-      </div>
-      <div className="card tight engine-box stack" style={{ gap: 6 }}>
-        <div className="small" style={{ fontWeight: 600, color: 'var(--cyan)' }}>Engine-Bewertung dieses Zuges</div>
-        <div className="row small mono" style={{ gap: 16 }}>
-          <span>vorher {fmtEval(m.evalBefore)}</span>
-          <span>nachher {fmtEval(m.evalAfter)}</span>
-          <span>Gewinnchance {m.color === 'w' ? 'Weiß' : 'Schwarz'}: {Math.round(m.winBefore)}% → {Math.round(m.winAfter)}%</span>
-        </div>
-        {m.bestSan && m.bestUci !== m.uci && <div className="small">Bester Zug: <strong className="mono">{fmtSan(m.bestSan)}</strong> · <span className="mono muted">{fmtLine(uciLineToSan(m.fenBefore, m.bestPv, 8), m.ply)}</span></div>}
-        {m.bestUci === m.uci && <div className="small muted">Der gespielte Zug ist der Engine-Zug.</div>}
+    <div className="card stack">
+      <p>{cleanText(m.explanation)}</p>
+      {tags.length > 0 && <div className="row" style={{ gap: 6 }}>{tags.map(([k, l]) => <span key={l} className={`badge ${k}`}>{l}</span>)}</div>}
+      <div className="hr" style={{ margin: 0 }} />
+      <div className="small muted">
+        <strong>Stockfish:</strong> {fmtEval(m.evalBefore)} vor dem Zug{isMate(m) ? ', danach matt' : `, ${fmtEval(m.evalAfter)} danach`}. Gewinnchance für {m.color === 'w' ? 'Weiß' : 'Schwarz'} {Math.round(m.winBefore)} % → {Math.round(m.winAfter)} %.
+        {m.bestSan && m.bestUci !== m.uci && <div style={{ marginTop: 4 }}>Am besten war {fmtLine(uciLineToSan(m.fenBefore, m.bestPv, 8), m.ply)}</div>}
       </div>
     </div>
   );
 }
 
-function Report({ an, game, myColor, onJump, ply }) {
+function Report({ an, game, myColor, onJump, ply, timeline }) {
   // jump to the next move of this kind (cycles through them on repeated taps)
   const jumpTo = (pred, color) => {
     const list = an.moves.filter((m) => m.color === color && pred(m));
     if (!list.length) return;
     const next = list.find((m) => m.ply + 1 > ply) || list[0];
     onJump(next.ply + 1);
-    if (window.matchMedia('(max-width: 900px)').matches) document.querySelector('.board-col')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (window.matchMedia('(max-width: 899px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const Cell = ({ n, color, pred, tint }) => (
     <td className="mono" style={{ textAlign: 'center', color: tint }}>
       {n > 0 ? <button className="count-btn" style={{ color: tint }} onClick={() => jumpTo(pred, color)} title="Zum Zug springen (mehrmals tippen für den nächsten)">{n}</button> : n}
     </td>
   );
-  const opening = an.opening || openingName(game);
   const rows = ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'blunder'];
   const sw = an.summary.w;
   const sb = an.summary.b;
   const firstError = (col) => an.moves.find((m) => m.color === col && ['mistake', 'blunder'].includes(m.cls));
+  const course = game.analysis?.courseId && courseById(game.analysis.courseId);
+  const turning = myColor && firstError(myColor);
   return (
     <div className="card stack-16">
       <div className="row" style={{ justifyContent: 'space-around' }}>
-        <Donut value={sw.accuracy} label={`${game.white}`} sub="Weiß" color="var(--gold)" />
-        <Donut value={sb.accuracy} label={`${game.black}`} sub="Schwarz" color="var(--cyan)" />
+        <Donut value={sw.accuracy} label={game.white} sub="Genauigkeit Weiß" color="var(--gold)" />
+        <Donut value={sb.accuracy} label={game.black} sub="Genauigkeit Schwarz" color="var(--cyan)" />
       </div>
-      <div className="tiny faint">Tippe auf eine Zahl, um zu diesem Zug zu springen. Mehrmals tippen zeigt den nächsten.</div>
+      <div>{timeline}<div className="tiny faint" style={{ marginTop: 6 }}>Verlauf der Partie. Tippe auf eine Stelle, um dorthin zu springen.</div></div>
+      {turning && <button className="notice gold" style={{ border: 0, textAlign: 'left', cursor: 'pointer' }} onClick={() => onJump(turning.ply + 1)}><strong>Dein Wendepunkt:</strong> Zug {Math.floor(turning.ply / 2) + 1}, {fmtSan(turning.san)}. Hier ansehen</button>}
+      {myColor && !turning && <div className="notice good">Du hast in dieser Partie keinen Fehler gemacht.</div>}
       <table className="table">
-        <thead><tr><th>Klassifizierung</th><th style={{ textAlign: 'center' }}>Weiß</th><th style={{ textAlign: 'center' }}>Schwarz</th></tr></thead>
+        <thead><tr><th>Züge</th><th style={{ textAlign: 'center' }}>Weiß</th><th style={{ textAlign: 'center' }}>Schwarz</th></tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r}>
-              <td><span className="row" style={{ gap: 8 }}><ClsIcon cls={r} size={18} /> {CLASSES[r].label}</span></td>
+              <td><span className="row" style={{ gap: 9, flexWrap: 'nowrap' }}><ClsIcon cls={r} size={20} /> {CLASSES[r].label}</span></td>
               <Cell n={sw.counts[r]} color="w" pred={(m) => m.cls === r} tint={CLASSES[r].color} />
               <Cell n={sb.counts[r]} color="b" pred={(m) => m.cls === r} tint={CLASSES[r].color} />
             </tr>
           ))}
           <tr>
-            <td><span className="row" style={{ gap: 8 }}><span className="cls-icon" style={{ background: 'var(--miss)' }}>✕</span> Verpasste Gewinne</span></td>
+            <td><span className="row" style={{ gap: 9, flexWrap: 'nowrap' }}><span className="cls-icon" style={{ background: 'var(--miss)', width: 20, height: 20, fontSize: 11 }}>✕</span> Verpasste Gewinne</span></td>
             <Cell n={sw.missedWins} color="w" pred={(m) => m.missedWin} tint="var(--miss)" />
             <Cell n={sb.missedWins} color="b" pred={(m) => m.missedWin} tint="var(--miss)" />
           </tr>
-          <tr><td>Ø Centipawn-Verlust</td><td className="mono" style={{ textAlign: 'center' }}>{sw.acpl}</td><td className="mono" style={{ textAlign: 'center' }}>{sb.acpl}</td></tr>
         </tbody>
       </table>
-      <div>
-        <div className="small" style={{ fontWeight: 600, marginBottom: 8 }}>Genauigkeit nach Spielphase</div>
-        <table className="table">
-          <tbody>
-            {['opening', 'middlegame', 'endgame'].map((ph) => (
-              <tr key={ph}>
-                <td>{PHASE_DE[ph]}</td>
-                <td className="mono">{sw.byPhase[ph] ? `${sw.byPhase[ph].accuracy.toFixed(0)}% (${sw.byPhase[ph].errors} F.)` : '–'}</td>
-                <td className="mono">{sb.byPhase[ph] ? `${sb.byPhase[ph].accuracy.toFixed(0)}% (${sb.byPhase[ph].errors} F.)` : '–'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="notice small">
-        <strong>Eröffnung:</strong> {opening}
-        {(() => { const id = game.analysis?.courseId; return id && courseById(id) ? <> · <a href={`#/akademie/${id}`}>in der Akademie lernen</a></> : null; })()}
-      </div>
-      {myColor && (() => {
-        const fe = firstError(myColor);
-        return fe ? (
-          <div className="notice gold small clickable" onClick={() => onJump(fe.ply + 1)}>
-            <strong>Wendepunkt für dich:</strong> Zug {Math.floor(fe.ply / 2) + 1} ({fmtSan(fe.san)}) – {CLASSES[fe.cls].label}. Klicke, um dorthin zu springen.
-          </div>
-        ) : <div className="notice good small">Kein Fehler oder grober Fehler von dir in dieser Partie – stark gespielt!</div>;
-      })()}
+      <div className="tiny faint">Tippe auf eine Zahl, um zu diesem Zug zu springen. Mehrmals tippen zeigt den nächsten.</div>
+      <table className="table">
+        <thead><tr><th>Genauigkeit</th><th style={{ textAlign: 'center' }}>Weiß</th><th style={{ textAlign: 'center' }}>Schwarz</th></tr></thead>
+        <tbody>
+          {['opening', 'middlegame', 'endgame'].map((ph) => (
+            <tr key={ph}><td>{PHASE_DE[ph]}</td>{[sw, sb].map((x, i) => <td key={i} style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{x.byPhase[ph] ? `${Math.round(x.byPhase[ph].accuracy)} %` : '–'}</td>)}</tr>
+          ))}
+          <tr><td>Verlust pro Zug</td><td style={{ textAlign: 'center' }}>{sw.acpl}</td><td style={{ textAlign: 'center' }}>{sb.acpl}</td></tr>
+        </tbody>
+      </table>
+      {course && <a className="btn" href={`#/akademie/${course.id}`}>{course.name} lernen</a>}
     </div>
   );
 }
 
 function MistakeList({ an, myColor, onJump }) {
-  if (!an) return <div className="card empty small">Erst nach der Analyse verfügbar.</div>;
+  if (!an) return <div className="empty small">Die Fehler siehst du nach der Analyse.</div>;
   const list = an.moves.filter((m) => ERROR_CLASSES.includes(m.cls) && (!myColor || m.color === myColor));
+  if (!list.length) return <div className="notice good">Keine Ungenauigkeiten oder Fehler{myColor ? ' von dir' : ''}.</div>;
   return (
-    <div className="card stack" style={{ maxHeight: 480, overflowY: 'auto' }}>
-      {!list.length && <div className="empty small">Keine Ungenauigkeiten oder Fehler {myColor ? 'von dir' : ''} – hervorragend!</div>}
+    <div className="rows">
       {list.map((m) => (
-        <div key={m.ply} className="list-item clickable" style={{ alignItems: 'flex-start' }} onClick={() => onJump(m.ply + 1)}>
-          <ClsIcon cls={m.cls} size={22} />
-          <div className="stack" style={{ gap: 2 }}>
-            <strong className="small">{Math.floor(m.ply / 2) + 1}{m.color === 'w' ? '.' : '…'} {fmtSan(m.san)} <span className="faint">(besser {fmtSan(m.bestSan)})</span> · {PHASE_DE[m.phase]}</strong>
-            <span className="tiny muted">{m.explanation}</span>
-          </div>
-        </div>
+        <button key={m.ply} type="button" className="link-row" style={{ alignItems: 'flex-start' }} onClick={() => onJump(m.ply + 1)}>
+          <ClsIcon cls={m.cls} size={26} />
+          <span className="link-row-main">
+            <strong>{Math.floor(m.ply / 2) + 1}{m.color === 'w' ? '.' : '…'} {fmtSan(m.san)}, besser {fmtSan(m.bestSan)}</strong>
+            <span className="link-row-text">{cleanText(m.explanation)}</span>
+          </span>
+        </button>
       ))}
     </div>
   );
@@ -432,19 +427,15 @@ function Timeline({ data, ply, onSelect }) {
   const x = (i) => (n <= 1 ? 0 : (i / (n - 1)) * W);
   const y = (w) => H - (w / 100) * H;
   const pts = [`0,${y(50)}`, ...data.map((d, i) => `${x(i).toFixed(1)},${y(d.w).toFixed(1)}`)];
-  const area = `M0,${H} L${pts.join(' L')} L${W},${H} Z`;
   return (
-    <div className="card tight" style={{ padding: 8 }}>
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 70, display: 'block', cursor: 'pointer', borderRadius: 8, background: '#2b2b2b' }}
-        onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); const i = Math.round(((e.clientX - r.left) / r.width) * (n - 1)); onSelect(i + 1); }}>
-        <path d={area} fill="#f2f2f2" opacity="0.92" />
-        <line x1="0" x2={W} y1={H / 2} y2={H / 2} stroke="#888" strokeDasharray="4 4" strokeWidth="1" />
-        {data.map((d, i) => (ERROR_CLASSES.includes(d.cls) || d.cls === 'brilliant' || d.cls === 'great') && (
-          <circle key={i} cx={x(i)} cy={y(d.w)} r="4" fill={CLASSES[d.cls].color} stroke="#000" strokeWidth="1" />
-        ))}
-        {ply > 0 && <line x1={x(ply - 1)} x2={x(ply - 1)} y1="0" y2={H} stroke="var(--gold)" strokeWidth="2" />}
-      </svg>
-      <div className="row between tiny faint" style={{ marginTop: 4 }}><span>Zugqualitäts-Zeitleiste – klicken zum Springen</span><span>{n} Halbzüge</span></div>
-    </div>
+    <svg className="timeline" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Verlauf der Bewertung"
+      onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onSelect(Math.round(((e.clientX - r.left) / r.width) * (n - 1)) + 1); }}>
+      <path d={`M0,${H} L${pts.join(' L')} L${W},${H} Z`} fill="#f6f3ec" />
+      <line x1="0" x2={W} y1={H / 2} y2={H / 2} stroke="#8b8375" strokeDasharray="4 4" />
+      {data.map((d, i) => (ERROR_CLASSES.includes(d.cls) || d.cls === 'brilliant' || d.cls === 'great') && (
+        <ellipse key={i} cx={x(i)} cy={y(d.w)} rx="6" ry="5" fill={CLASSES[d.cls].color} stroke="#26231f" strokeWidth="1.5" />
+      ))}
+      {ply > 0 && <line x1={x(ply - 1)} x2={x(ply - 1)} y1="0" y2={H} stroke="#d08a00" strokeWidth="3" />}
+    </svg>
   );
 }

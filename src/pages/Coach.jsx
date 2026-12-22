@@ -3,155 +3,208 @@ import { useGames } from '../lib/useGames.js';
 import { computeStats, recommendations, trainingPlan, topEntries } from '../lib/coach.js';
 import { progress, settings, useStore } from '../lib/store.js';
 import { HBars, LineChart, Donut, ClsIcon } from '../components/ui.jsx';
+import { Section, Segments, LinkRow, Figure, PageHead, Empty } from '../components/layout.jsx';
 import { THEME_DE, PHASE_DE } from '../lib/chessutil.js';
 import { STRATEGIC_DE } from '../lib/explain.js';
 import { CLASSES } from '../lib/analysis.js';
-import { COURSES, courseLines } from '../data/openings/index.js';
+import { COURSES, STEP_KEYS, courseLines } from '../data/openings/index.js';
 import { dueCount } from '../lib/srs.js';
 import { fmtSan } from '../lib/notation.js';
-import { WDL } from './Dashboard.jsx';
+import { GameRow, TC_DE } from './Games.jsx';
 
-const TC_DE = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid', classical: 'Klassisch', daily: 'Täglich', unbekannt: 'Sonstige' };
+const PHASES = ['opening', 'middlegame', 'endgame'];
+const PHASE_COLOR = ['var(--gold)', 'var(--cyan)', 'var(--good)'];
 
-export default function Coach() {
+export default function Coach({ tab }) {
   const games = useGames();
   const prog = useStore(progress);
   const s = useStore(settings);
   const st = useMemo(() => computeStats(games || []), [games, s.myNames, s.chesscomUser]);
-  const recs = useMemo(() => recommendations(st, prog.tactics), [st, prog.tactics]);
-  const due = dueCount(COURSES.flatMap((c) => courseLines(c).map((l) => l.key)));
-  const plan = useMemo(() => trainingPlan(st, prog.tactics, due), [st, prog.tactics, due]);
-  if (!games) return <div className="empty">Lädt …</div>;
-  const todayIdx = (new Date().getDay() + 6) % 7;
-
-  const strengths = [];
-  if (st.phaseAccuracy.opening != null) {
-    const best = ['opening', 'middlegame', 'endgame'].filter((p) => st.phaseAccuracy[p] != null).sort((a, b) => st.phaseAccuracy[b] - st.phaseAccuracy[a])[0];
-    strengths.push(`Deine stärkste Phase ist das ${PHASE_DE[best]} (Ø ${st.phaseAccuracy[best].toFixed(1)} % Genauigkeit).`);
-  }
-  const goodOp = (st.openingList || []).filter((o) => o.games >= 2).sort((a, b) => b.pct - a.pct)[0];
-  if (goodOp && goodOp.pct >= 50) strengths.push(`Mit ${goodOp.name} (${goodOp.color === 'w' ? 'Weiß' : 'Schwarz'}) holst du ${Math.round(goodOp.pct)} % der Punkte – diese Eröffnung liegt dir.`);
-  if ((st.classCounts.brilliant || 0) + (st.classCounts.great || 0) > 0) strengths.push(`${(st.classCounts.brilliant || 0) + (st.classCounts.great || 0)} brillante oder starke Züge zeigen dein taktisches Potenzial.`);
-
+  if (!games) return <div className="loading">Lädt …</div>;
+  const view = tab === 'plan' || tab === 'fehler' ? tab : 'stand';
+  const View = { stand: Standing, fehler: Mistakes, plan: Plan }[view];
   return (
     <div className="stack-24">
-      <div className="hero">
-        <h1>Dein persönlicher Trainer</h1>
-        <p className="muted" style={{ maxWidth: 720 }}>
-          Ich werte alle analysierten Partien aus ({st.analysed} von {st.total}) und erkenne Muster: welche Fehler du häufig machst, welche Eröffnungen dir liegen und welche Motive du übersiehst. Daraus entsteht dein Trainingsplan.
-        </p>
-        {st.total > 0 && !st.withColor && <div className="notice gold small" style={{ marginTop: 12 }}>Ich weiß noch nicht, welche Seite du in deinen Partien spielst. <a href="#/einstellungen">Trage deinen Spielernamen ein</a>.</div>}
-      </div>
+      <PageHead title="Coach"><Segments label="Coach" items={[['stand', 'Dein Stand'], ['fehler', 'Deine Fehler'], ['plan', 'Wochenplan']]} value={view} hrefs={{ stand: '#/coach', fehler: '#/coach/fehler', plan: '#/coach/plan' }} /></PageHead>
+      {st.total > 0 && !st.withColor && <div className="notice gold">Ich weiß noch nicht, welche Seite du gespielt hast. <a href="#/einstellungen">Trag deinen Spielernamen ein</a>, dann werte ich deine Partien aus.</div>}
+      <View st={st} prog={prog} games={games} />
+    </div>
+  );
+}
+
+/* ---------- where you stand ---------- */
+function Standing({ st, prog, games }) {
+  const recs = useMemo(() => recommendations(st, prog.tactics), [st, prog.tactics]);
+  const tac = prog.tactics;
+  const tried = tac.solved + tac.failed;
+  const pct = st.withColor ? Math.round(((st.wins + st.draws * 0.5) / st.withColor) * 100) : null;
+  const lines = COURSES.map((c) => ({ c, done: STEP_KEYS.filter((k) => prog.openings[c.id]?.steps?.[k]).length })).filter((x) => x.done).sort((a, b) => b.done - a.done);
+  const strengths = findStrengths(st);
+  return (
+    <>
+      <div className="card"><div className="figures">
+        <Figure value={st.ratingHistory.at(-1)?.y ?? '–'} label="Elo zuletzt" />
+        <Figure value={st.accuracy == null ? '–' : `${Math.round(st.accuracy)} %`} label="Genauigkeit" />
+        <Figure value={pct == null ? '–' : `${pct} %`} label="Punkte geholt" />
+        <Figure value={Math.round(tac.rating)} label="Taktik-Rating" />
+      </div></div>
 
       <div className="grid g2">
-        <div className="card stack-16">
-          <h3>Was du verbessern solltest</h3>
-          {recs.map((r, i) => (
-            <div key={i} className="list-item" style={{ alignItems: 'flex-start', border: '1px solid var(--line-soft)' }}>
-              <div className="avatar">{r.icon}</div>
-              <div className="stack" style={{ gap: 4, flex: 1 }}>
-                <strong>{r.title}</strong>
-                <span className="small muted">{r.text}</span>
-                {r.href && <a className="btn sm" style={{ alignSelf: 'flex-start' }} href={r.href}>{r.action} →</a>}
-              </div>
-            </div>
-          ))}
-          {!recs.length && <div className="empty small">Keine dringenden Baustellen erkannt. Analysiere weitere Partien für genauere Empfehlungen.</div>}
-        </div>
-        <div className="card stack-16">
-          <h3>Deine Stärken</h3>
-          {strengths.length ? strengths.map((x) => <div key={x} className="notice good small">✓ {x}</div>) : <div className="small muted">Sobald Partien analysiert sind, zeige ich dir hier deine Stärken.</div>}
-          <div className="hr" />
-          <h3>Bilanz</h3>
-          <WDL w={st.wins} d={st.draws} l={st.losses} />
-          <div className="grid g2" style={{ gap: 12 }}>
-            {Object.entries(st.byTimeClass).map(([k, v]) => (
-              <div key={k} className="card tight small">
-                <strong>{TC_DE[k] || k}</strong>
-                <div className="mono muted">{v.games} Partien · {v.games ? Math.round(((v.wins + v.draws / 2) / v.games) * 100) : 0}%</div>
-              </div>
-            ))}
+        <Section title="Daran solltest du arbeiten">
+          <div className="rows">
+            {recs.slice(0, 4).map((r) => <LinkRow key={r.title} piece={r.piece} title={r.title} text={r.text} href={r.href} />)}
+            {!recs.length && <div className="empty small">Gerade nichts Dringendes. Analysiere weitere Partien, dann finde ich mehr.</div>}
           </div>
-        </div>
-      </div>
-
-      <div className="card stack-16">
-        <div className="row between"><h3 style={{ margin: 0 }}>Dein Wochen-Trainingsplan</h3><span className="small faint">wird aus deinen Schwächen automatisch erstellt</span></div>
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
-          {plan.map((d, i) => (
-            <div key={d.day} className="card tight stack" style={{ borderColor: i === todayIdx ? 'var(--gold)' : undefined, boxShadow: i === todayIdx ? 'var(--glow)' : undefined }}>
-              <div className="row between"><strong className="small">{d.day}</strong>{i === todayIdx && <span className="badge gold">Heute</span>}</div>
-              {d.tasks.map((t, k) => (
-                <a key={k} href={t.href} className="stack" style={{ gap: 2, color: 'inherit', padding: 8, borderRadius: 8, background: 'var(--bg-2)' }}>
-                  <span className="small" style={{ fontWeight: 600 }}>{t.title}</span>
-                  <span className="tiny faint">{t.minutes} Min · {t.detail.length > 90 ? t.detail.slice(0, 88) + '…' : t.detail}</span>
-                </a>
-              ))}
+        </Section>
+        <div className="stack-24">
+          <Section title="Deine Partien" action="Alle Partien" href="#/partien">
+            <div className="card stack-16">
+              <WDL w={st.wins} d={st.draws} l={st.losses} />
+              {Object.keys(st.byTimeClass).length > 0 && (
+                <table className="table"><tbody>
+                  {Object.entries(st.byTimeClass).sort((a, b) => b[1].games - a[1].games).map(([k, v]) => <tr key={k}><td>{TC_DE[k] || 'Sonstige'}</td><td className="num">{v.games} {v.games === 1 ? 'Partie' : 'Partien'}</td><td className="num">{Math.round(((v.wins + v.draws / 2) / v.games) * 100)} %</td></tr>)}
+                </tbody></table>
+              )}
             </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="grid g3">
-        <div className="card stack">
-          <h3>Übersehene Taktiken</h3>
-          <HBars items={topEntries(st.missedMotifs, 6, THEME_DE)} color="var(--mistake)" />
-          <h3 style={{ marginTop: 16 }}>Zugelassene Taktiken</h3>
-          <HBars items={topEntries(st.allowedMotifs, 6, THEME_DE)} color="var(--blunder)" />
-        </div>
-        <div className="card stack">
-          <h3>Strategische Muster</h3>
-          <HBars items={topEntries(st.strategic, 8, STRATEGIC_DE)} color="var(--gold)" />
-        </div>
-        <div className="card stack">
-          <h3>Endspiele mit Schwierigkeiten</h3>
-          <HBars items={Object.entries(st.endgames).map(([k, v]) => ({ label: k, value: v.errors })).sort((a, b) => b.value - a.value).slice(0, 6)} color="var(--cyan)" format={(v) => `${v} Fehler`} />
-          {st.timeTrouble.moves > 0 && <div className="notice small" style={{ marginTop: 12 }}>⏱ In Zeitnot (&lt;30 s): {st.timeTrouble.errors} Fehler bei {st.timeTrouble.moves} Zügen.</div>}
+          </Section>
+          {strengths.length > 0 && <Section title="Das kannst du gut"><div className="card prose"><ul>{strengths.map((x) => <li key={x}>{x}</li>)}</ul></div></Section>}
         </div>
       </div>
 
       <div className="grid g2">
-        <div className="card stack">
-          <h3>Genauigkeit über die Zeit</h3>
-          {st.accuracyTrend.length ? <LineChart points={st.accuracyTrend.slice(-60)} height={180} color="var(--teal)" formatY={(v) => `${Math.round(v)}%`} /> : <div className="empty small">Noch keine analysierten Partien.</div>}
-          <div className="row" style={{ justifyContent: 'space-around', marginTop: 8 }}>
-            {['opening', 'middlegame', 'endgame'].map((ph) => <Donut key={ph} value={st.phaseAccuracy[ph]} size={80} label={PHASE_DE[ph]} />)}
+        <Section title="Elo aus deinen Partien">
+          <div className="card">{st.ratingHistory.length > 1 ? <LineChart points={st.ratingHistory.slice(-80)} height={220} yLabel="Elo-Verlauf" /> : <div className="empty small">Hier erscheint dein Verlauf, sobald du <a href="#/import">Partien von Chess.com holst</a>.</div>}</div>
+        </Section>
+        <Section title="Genauigkeit nach Phase">
+          <div className="card stack-16">
+            <div className="row" style={{ justifyContent: 'space-around', flexWrap: 'nowrap' }}>{PHASES.map((ph, i) => <Donut key={ph} value={st.phaseAccuracy[ph]} size={92} label={PHASE_DE[ph]} color={PHASE_COLOR[i]} />)}</div>
+            {st.accuracyTrend.length > 1 && <LineChart points={st.accuracyTrend.slice(-60)} height={150} color="var(--good)" yLabel="Genauigkeit" formatY={(v) => `${Math.round(v)} %`} />}
           </div>
+        </Section>
+      </div>
+
+      <div className="grid g2">
+        <Section title="Taktik" action="Trainieren" href="#/taktik">
+          <div className="card stack-16">
+            <div className="figures">
+              <Figure value={tried} label="Aufgaben" />
+              <Figure value={tried ? `${Math.round((tac.solved / tried) * 100)} %` : '–'} label="gelöst" />
+              <Figure value={tac.bestStreak} label="Beste Serie" />
+            </div>
+            {tac.history.length > 1 && <LineChart points={tac.history.slice(-40).map((h) => ({ y: h.rating }))} height={150} yLabel="Taktik-Rating" />}
+          </div>
+        </Section>
+        <Section title="Eröffnungskurse" action="Alle Kurse" href="#/akademie">
+          <div className="rows">
+            {lines.slice(0, 5).map(({ c, done }) => <LinkRow key={c.id} piece={c.side === 'w' ? 'wP' : 'bP'} title={c.name} href={`#/akademie/${c.id}`} progress={(done / STEP_KEYS.length) * 100} note={`${done}/${STEP_KEYS.length}`} />)}
+            {!lines.length && <LinkRow piece="wP" title="Noch kein Kurs begonnen" text="Such dir deine erste Eröffnung aus" href="#/akademie" />}
+          </div>
+        </Section>
+      </div>
+
+      {games.length > 0 && <Section title="Letzte Partien" action="Alle Partien" href="#/partien"><div className="rows">{games.slice(0, 5).map((g) => <GameRow key={g.id} g={g} />)}</div></Section>}
+    </>
+  );
+}
+
+function findStrengths(st) {
+  const out = [];
+  const best = PHASES.filter((p) => st.phaseAccuracy[p] != null).sort((a, b) => st.phaseAccuracy[b] - st.phaseAccuracy[a])[0];
+  if (best) out.push(`Am genauesten spielst du ${best === 'opening' ? 'in der Eröffnung' : `im ${PHASE_DE[best]}`}: ${Math.round(st.phaseAccuracy[best])} %.`);
+  const op = (st.openingList || []).filter((o) => o.games >= 2).sort((a, b) => b.pct - a.pct)[0];
+  if (op && op.pct >= 50) out.push(`${op.name} mit ${op.color === 'w' ? 'Weiß' : 'Schwarz'} liegt dir: ${Math.round(op.pct)} % der Punkte.`);
+  const stars = (st.classCounts.brilliant || 0) + (st.classCounts.great || 0);
+  if (stars) out.push(`Du hast ${stars} ${stars === 1 ? 'brillanten oder großartigen Zug' : 'brillante oder großartige Züge'} gefunden.`);
+  return out;
+}
+
+/* ---------- mistakes and patterns ---------- */
+function Mistakes({ st }) {
+  if (!st.analysed) return <Empty piece="bN" title="Noch keine Partie analysiert"><p>Sobald Stockfish deine Partien ausgewertet hat, zeige ich dir hier deine Muster.</p><div style={{ marginTop: 18 }}><a className="btn primary" href="#/partien">Zu deinen Partien</a></div></Empty>;
+  const endgames = Object.entries(st.endgames).map(([k, v]) => ({ label: k, value: v.errors })).sort((a, b) => b.value - a.value).slice(0, 6);
+  const openings = [...(st.openingList || [])].sort((a, b) => b.games - a.games).slice(0, 12);
+  return (
+    <>
+      <div className="card"><div className="figures">
+        {['inaccuracy', 'mistake', 'blunder'].map((c) => <Figure key={c} value={st.classCounts[c] || 0} label={{ inaccuracy: 'Ungenau', mistake: 'Fehler', blunder: 'Grobe Fehler' }[c]} />)}
+        <Figure value={st.missedWins} label="Gewinn verpasst" />
+      </div></div>
+      <Section title="Aus diesen Fehlern lernst du am meisten">
+        <div className="rows">
+          {st.examples.slice(0, 8).map((e, i) => (
+            <a key={i} href={`#/analyse/${encodeURIComponent(e.gameId)}?zug=${e.ply + 1}`} className="link-row" style={{ alignItems: 'flex-start' }}>
+              <ClsIcon cls={e.cls} size={28} />
+              <span className="link-row-main"><strong>{fmtSan(e.san)} gegen {e.opp}</strong><span className="link-row-text">{e.text}</span></span>
+              <span className="link-row-note" title="Verlorene Gewinnchance">−{Math.round(e.loss)} %</span>
+            </a>
+          ))}
+          {!st.examples.length && <div className="empty small">Keine Fehler gefunden.</div>}
         </div>
-        <div className="card stack">
-          <h3>Eröffnungsrepertoire</h3>
-          <table className="table">
-            <thead><tr><th>Eröffnung</th><th>Farbe</th><th>Partien</th><th>Punkte</th><th>Genauigkeit</th></tr></thead>
-            <tbody>
-              {(st.openingList || []).sort((a, b) => b.games - a.games).slice(0, 10).map((o) => (
+      </Section>
+      <div className="grid g2">
+        <Section title="Taktik, die du übersiehst"><div className="card"><HBars items={topEntries(st.missedMotifs, 6, THEME_DE)} color="var(--warn)" format={(v) => `${v}×`} /></div></Section>
+        <Section title="Taktik, die du zulässt"><div className="card"><HBars items={topEntries(st.allowedMotifs, 6, THEME_DE)} color="var(--bad)" format={(v) => `${v}×`} /></div></Section>
+        <Section title="Muster in deinem Spiel"><div className="card"><HBars items={topEntries(st.strategic, 8, STRATEGIC_DE)} color="var(--gold)" format={(v) => `${v}×`} /></div></Section>
+        <Section title="Endspiele und Zeitnot">
+          <div className="card stack-16">
+            <HBars items={endgames} color="var(--cyan)" format={(v) => `${v} Fehler`} />
+            {st.timeTrouble.moves > 0 && <p className="muted small">Mit weniger als 30 Sekunden auf der Uhr: {st.timeTrouble.errors} Fehler in {st.timeTrouble.moves} Zügen.</p>}
+          </div>
+        </Section>
+      </div>
+      {openings.length > 0 && (
+        <Section title="Deine Eröffnungen">
+          <div className="card">
+            <table className="table">
+              <thead><tr><th>Eröffnung</th><th className="num">Partien</th><th className="num">Punkte</th><th className="num">Genau</th></tr></thead>
+              <tbody>{openings.map((o) => (
                 <tr key={o.name + o.color}>
-                  <td className="small">{o.courseId ? <a href={`#/akademie/${o.courseId}`}>{o.name}</a> : o.name}</td>
-                  <td>{o.color === 'w' ? '♔' : '♚'}</td>
-                  <td className="mono">{o.games}</td>
-                  <td className="mono" style={{ color: o.pct >= 55 ? 'var(--good)' : o.pct < 45 ? 'var(--bad)' : undefined }}>{Math.round(o.pct)}%</td>
-                  <td className="mono">{o.acc != null ? `${o.acc.toFixed(0)}%` : '–'}</td>
+                  <td><span className={`player-dot ${o.color}`} title={o.color === 'w' ? 'Mit Weiß' : 'Mit Schwarz'} style={{ display: 'inline-block', marginRight: 8 }} />{o.courseId ? <a href={`#/akademie/${o.courseId}`}>{o.name}</a> : o.name}</td>
+                  <td className="num">{o.games}</td>
+                  <td className="num" style={{ color: o.pct >= 55 ? 'var(--good)' : o.pct < 45 ? 'var(--bad)' : undefined }}>{Math.round(o.pct)} %</td>
+                  <td className="num">{o.acc != null ? `${Math.round(o.acc)} %` : '–'}</td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          {!st.openingList?.length && <div className="empty small">Noch keine Daten.</div>}
-        </div>
-      </div>
+              ))}</tbody>
+            </table>
+          </div>
+        </Section>
+      )}
+    </>
+  );
+}
 
-      <div className="card stack">
-        <h3>Deine lehrreichsten Fehler</h3>
-        <p className="small muted" style={{ margin: 0 }}>Die Züge mit dem größten Verlust an Gewinnchance – klicke, um die Stellung mit Erklärung zu sehen und den richtigen Zug selbst zu finden.</p>
-        {st.examples.slice(0, 8).map((e, i) => (
-          <a key={i} href={`#/analyse/${encodeURIComponent(e.gameId)}`} className="list-item" style={{ color: 'inherit', alignItems: 'flex-start' }}>
-            <ClsIcon cls={e.cls} size={22} />
-            <div className="stack" style={{ gap: 2 }}>
-              <strong className="small">{fmtSan(e.san)} gegen {e.opp} · {CLASSES[e.cls].label} (−{Math.round(e.loss)} % Gewinnchance)</strong>
-              <span className="tiny muted">{e.text}</span>
-            </div>
-          </a>
-        ))}
-        {!st.examples.length && <div className="empty small">Noch keine Fehler gefunden – oder noch keine Partien analysiert.</div>}
+/* ---------- weekly plan ---------- */
+function Plan({ st, prog }) {
+  const due = dueCount(COURSES.flatMap((c) => courseLines(c).map((l) => l.key)));
+  const plan = useMemo(() => trainingPlan(st, prog.tactics, due), [st, prog.tactics, due]);
+  const today = (new Date().getDay() + 6) % 7;
+  const piece = (t) => (t.href.includes('taktik') ? 'wN' : t.href.includes('trainer') || t.href.includes('akademie') ? 'wB' : t.href.includes('endspiel') ? 'wK' : t.href.includes('partien') ? 'bR' : 'bQ');
+  const Day = ({ d, title }) => (
+    <Section title={title}>
+      <div className="rows">{d.tasks.map((t, k) => <LinkRow key={k} piece={piece(t)} title={t.title} text={t.detail} href={t.href} note={`${t.minutes} Min`} />)}</div>
+    </Section>
+  );
+  const order = plan.map((_, i) => plan[(today + i) % 7]);
+  return (
+    <>
+      <p className="muted">Der Plan richtet sich nach deinen Schwächen und passt sich an, sobald neue Partien analysiert sind.</p>
+      <Day d={order[0]} title={`Heute, ${order[0].day}`} />
+      <div className="plan stack-24">{order.slice(1).map((d) => <Day key={d.day} d={d} title={d.day} />)}</div>
+    </>
+  );
+}
+
+function WDL({ w, d, l }) {
+  const t = w + d + l;
+  if (!t) return <div className="muted">Noch keine Partien, die ich dir zuordnen kann.</div>;
+  return (
+    <div className="stack">
+      <div className="bar3" aria-hidden="true">
+        {w > 0 && <div style={{ flex: w, background: 'var(--good)' }} />}
+        {d > 0 && <div style={{ flex: d, background: 'var(--text-3)' }} />}
+        {l > 0 && <div style={{ flex: l, background: 'var(--bad)' }} />}
       </div>
+      <div className="row between"><span>{w} {w === 1 ? 'Sieg' : 'Siege'}</span><span>{d} Remis</span><span>{l} {l === 1 ? 'Niederlage' : 'Niederlagen'}</span></div>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Chessground } from 'chessground';
 import { Chess } from 'chess.js';
 import { settings, useStore } from '../lib/store.js';
+import { isPhotoSet, pieceUrl } from '../data/looks.js';
 
 export function legalDests(chess) {
   const dests = new Map();
@@ -14,8 +15,6 @@ export function legalDests(chess) {
 }
 
 const colorName = (c) => (c === 'w' ? 'white' : 'black');
-
-export const PIECE_SET_IS_PHOTO = (p) => ['wood', 'marble', 'goldsilver', 'collector', 'minimal'].includes(p);
 
 /**
  * Props:
@@ -145,12 +144,12 @@ export default function Board({
 
   // keep board size correct when the container resizes
   useEffect(() => {
-    const ro = new ResizeObserver(() => cg.current?.redrawAll());
+    const ro = new ResizeObserver(() => el.current?.offsetWidth && cg.current?.redrawAll());
     ro.observe(el.current);
     return () => ro.disconnect();
   }, []);
 
-  const photo = PIECE_SET_IS_PHOTO(s.pieces);
+  const photo = isPhotoSet(s.pieces);
   const frameCls = { midnight: 'frame-midnight', marble: 'frame-marble', lightwood: 'frame-light', minimal: 'frame-light', neon: 'frame-neon', mahogany: 'frame-mahogany' }[s.board] || '';
   const sizeCls = size === 'small' ? 'small' : size === 'mini' ? 'mini' : '';
 
@@ -180,11 +179,9 @@ export default function Board({
                   <button
                     key={p}
                     title={{ q: 'Dame', r: 'Turm', b: 'Läufer', n: 'Springer' }[p]}
-                    style={pieceStyle(s.pieces, promo.color, p)}
+                    style={{ backgroundImage: `url(${pieceUrl(s.pieces, promo.color, p)})` }}
                     onClick={() => { const m = { ...promo, promotion: p }; setPromo(null); tryMove(m); }}
-                  >
-                    {PIECE_SET_IS_PHOTO(s.pieces) ? '' : { q: '♛', r: '♜', b: '♝', n: '♞' }[p]}
-                  </button>
+                  />
                 ))}
               </div>
             </div>
@@ -193,12 +190,4 @@ export default function Board({
       </div>
     </div>
   );
-}
-
-export function pieceUrl(set, color, type) {
-  const s = PIECE_SET_IS_PHOTO(set) ? set : 'marble';
-  return `./assets/pieces/${s}-${color}${type.toUpperCase()}.webp`;
-}
-function pieceStyle(set, color, type) {
-  return PIECE_SET_IS_PHOTO(set) ? { backgroundImage: `url(${pieceUrl(set, color, type)})` } : {};
 }

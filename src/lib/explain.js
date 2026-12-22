@@ -272,3 +272,6 @@ export function explainGoodMove(fen, played, cls) {
   if (cls === 'excellent') return `Sehr guter Zug: ${d}.`;
   return `Solider Zug: ${d}.`;
 }
+
+/** Analyses saved by older versions can contain a pin without its square. */
+export const cleanText = (t) => (t || '').replaceAll(' auf undefined', '');

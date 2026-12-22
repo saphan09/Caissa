@@ -24,6 +24,6 @@ npm test           # Unit-Tests (Eröffnungsdaten, PGN, Analyse, Taktik-Daten)
 
 ## Lizenzen
 
-Wegen Stockfish und Chessground (GPL-3.0) steht das Projekt unter **GPL-3.0-or-later**. chess.js: BSD-2; React: MIT; idb-keyval: Apache-2.0; Schriften: SIL OFL; Vektorfiguren cburnett: GPL-2.0+. Fotofiguren und Brettbilder wurden aus den eigenen Designvorlagen des Nutzers freigestellt.
+Wegen Stockfish und Chessground (GPL-3.0) steht das Projekt unter **GPL-3.0-or-later**. chess.js: BSD-2; React: MIT; idb-keyval: Apache-2.0; Lucide-Symbole: ISC; Schriften Rubik und JetBrains Mono: SIL OFL; Vektorfiguren cburnett: GPL-2.0+. Fotofiguren und Brettbilder wurden aus den eigenen Designvorlagen des Nutzers freigestellt.
 
 Mehr Details: siehe `PROJECT_PROGRESS.md`.

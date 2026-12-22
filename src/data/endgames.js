@@ -12,3 +12,6 @@ export const ENDGAMES = [
   { id: 'qp7', name: 'Dame gegen Bauer auf der 7.', type: 'Damenendspiel', fen: '8/8/8/8/8/1Q6/3pk3/7K w - - 0 1', color: 'w', goal: 'Gewinne gegen den Mittelbauern.', tip: 'Mit Schachs und Fesselungen den gegnerischen König vor den Bauern zwingen, dann einen Zug mit dem König heranholen.' },
 ];
 export const endgameById = (id) => ENDGAMES.find((e) => e.id === id);
+const DRAW_IS_SUCCESS = ['square', 'philidor'];
+/** Did a result (1 win, 0.5 draw, 0 loss) reach the goal of this position? */
+export const endgameSolved = (id, score) => score === 1 || (score === 0.5 && DRAW_IS_SUCCESS.includes(id));

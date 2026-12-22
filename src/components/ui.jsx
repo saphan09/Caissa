@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { winPct, evalScore } from '../lib/chessutil.js';
 import { fmtEval, fmtSan } from '../lib/notation.js';
 import { CLASSES } from '../lib/analysis.js';
-import { pieceUrl } from './Board.jsx';
+import { boardById, pieceUrl } from '../data/looks.js';
 import { settings, useStore } from '../lib/store.js';
 
 /* ---------- router ---------- */
@@ -36,15 +36,15 @@ export function Toasts() {
 }
 
 /* ---------- eval bar ---------- */
-export function EvalBar({ ev, orientation = 'white', height }) {
+/** Vertical next to the board; on phones CSS lays the same bar flat above it. */
+export function EvalBar({ ev, orientation = 'white' }) {
   const w = ev ? winPct(ev) : 50;
   const flipped = orientation === 'black';
-  const txt = fmtEval(ev).replace('+', '');
   const whiteAhead = evalScore(ev) >= 0;
   return (
-    <div className={`eval-bar ${flipped ? 'flipped' : ''}`} style={height ? { height } : undefined} title={`Bewertung ${fmtEval(ev)}`}>
-      <div className="white-part" style={{ height: `${w}%` }} />
-      <div className="eval-text" style={{ [whiteAhead !== flipped ? 'bottom' : 'top']: 4, color: whiteAhead ? '#111' : '#eee' }}>{ev ? txt : ''}</div>
+    <div className={`eval-bar ${flipped ? 'flipped' : ''} ${whiteAhead ? 'white-ahead' : 'black-ahead'}`} style={{ '--w': `${w}%` }} title={`Bewertung ${fmtEval(ev)}`}>
+      <div className="white-part" />
+      <div className="eval-text">{ev ? (ev.mate != null ? `M${Math.abs(ev.mate)}` : Math.abs(ev.cp / 100).toFixed(1).replace('.', ',')) : ''}</div>
     </div>
   );
 }
@@ -98,39 +98,56 @@ export function MoveList({ sans, current, onSelect, classes, startPly = 0 }) {
   function cell(i) {
     if (i < 0 || i >= sans.length) return <div key={'e' + i} className="mv" />;
     return (
-      <div key={'m' + i} className={`mv ${current === i + 1 ? 'current' : ''}`} onClick={() => onSelect?.(i + 1)}>
+      <button type="button" key={'m' + i} className={`mv ${current === i + 1 ? 'current' : ''}`} onClick={() => onSelect?.(i + 1)}>
         {classes?.[i] && <ClsIcon cls={classes[i]} size={16} />}
         {fmtSan(sans[i])}
-      </div>
+      </button>
     );
   }
 }
 
-/* ---------- mini board (static, image based) ---------- */
-export function MiniBoard({ fen, orientation = 'white', size }) {
+/** One scrolling line of moves for phones: tap a move to jump there */
+export function MoveStrip({ sans, current, onSelect, classes }) {
+  useStore(settings, (s) => s.notation);
+  const box = useRef(null);
+  useEffect(() => {
+    const b = box.current;
+    const el = b?.querySelector('.current');
+    if (b) b.scrollTo({ left: el ? el.offsetLeft - (b.clientWidth - el.offsetWidth) / 2 : 0, behavior: 'smooth' });
+  }, [current, sans.length]);
+  return (
+    <div className="move-strip" ref={box}>
+      {sans.map((s, i) => (
+        <button key={i} type="button" className={current === i + 1 ? 'current' : ''} onClick={() => onSelect(i + 1)}>
+          {i % 2 === 0 && <span className="faint">{i / 2 + 1}.</span>}
+          {classes?.[i] && ['brilliant', 'great', 'inaccuracy', 'mistake', 'blunder'].includes(classes[i]) && <ClsIcon cls={classes[i]} size={15} />}
+          {fmtSan(s)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- mini board (static, image based, in the user's own board and pieces) ---------- */
+export function MiniBoard({ fen, orientation = 'white' }) {
   const s = useStore(settings);
-  const rows = fen.split(' ')[0].split('/');
+  const { light, dark } = boardById(s.board);
   const cells = [];
-  const light = { wood: '#e3c497', marble: '#ece9e4', midnight: '#6b7f96', lightwood: '#efdcb4', minimal: '#f0ede4', tournament: '#eeeed2', neon: '#251255' }[s.board] || '#e3c497';
-  const dark = { wood: '#7a4b2a', marble: '#2a2a2a', midnight: '#1f2836', lightwood: '#7d7346', minimal: '#4a4a4a', tournament: '#769656', neon: '#0b0420' }[s.board] || '#7a4b2a';
-  rows.forEach((row, r) => {
+  fen.split(' ')[0].split('/').forEach((row, r) => {
     let f = 0;
     for (const ch of row) {
-      if (/\d/.test(ch)) { for (let k = 0; k < +ch; k++) { cells.push({ r, f, p: null }); f++; } }
-      else { cells.push({ r, f, p: ch }); f++; }
+      const n = /\d/.test(ch) ? +ch : 1;
+      for (let k = 0; k < n; k++) cells.push({ r, f: f++, p: n === 1 && !/\d/.test(ch) ? ch : null });
     }
   });
-  const ordered = orientation === 'white' ? cells : [...cells].reverse();
+  if (orientation === 'black') cells.reverse();
   return (
-    <div className="mini-board" style={size ? { width: size } : undefined}>
-      {ordered.map((c, i) => {
-        const isLight = (c.r + c.f) % 2 === 0;
-        return (
-          <div key={i} style={{ background: isLight ? light : dark }}>
-            {c.p && <img alt="" src={pieceUrl(s.pieces, c.p === c.p.toUpperCase() ? 'w' : 'b', c.p.toLowerCase())} />}
-          </div>
-        );
-      })}
+    <div className="mini-board" aria-hidden="true">
+      {cells.map((c, i) => (
+        <div key={i} style={{ background: (c.r + c.f) % 2 === 0 ? light : dark }}>
+          {c.p && <img alt="" loading="lazy" src={pieceUrl(s.pieces, c.p === c.p.toUpperCase() ? 'w' : 'b', c.p.toLowerCase())} />}
+        </div>
+      ))}
     </div>
   );
 }
@@ -164,13 +181,13 @@ export function LineChart({ points, height = 160, color = 'var(--gold)', yLabel 
       {ticks.map((t, i) => (
         <g key={i}>
           <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="var(--line-soft)" strokeDasharray="3 4" />
-          <text x={pad.l - 6} y={y(t) + 4} fontSize="11" textAnchor="end" fill="var(--text-3)" fontFamily="JetBrains Mono">{formatY(t)}</text>
+          <text x={pad.l - 6} y={y(t) + 4} fontSize="11" textAnchor="end" fill="var(--text-3)">{formatY(t)}</text>
         </g>
       ))}
       {fill && <path d={area} fill={`url(#${gid})`} />}
       <path d={d} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
       {points.map((p, i) => (
-        <circle key={i} cx={x(i)} cy={y(p.y)} r={points.length > 40 ? 0 : 3.5} fill="var(--card-solid)" stroke={color} strokeWidth="2">
+        <circle key={i} cx={x(i)} cy={y(p.y)} r={points.length > 40 ? 0 : 3.5} fill="var(--card)" stroke={color} strokeWidth="2">
           <title>{p.label ? `${p.label}: ${formatY(p.y)}` : formatY(p.y)}</title>
         </circle>
       ))}
@@ -184,16 +201,16 @@ export function LineChart({ points, height = 160, color = 'var(--gold)', yLabel 
   );
 }
 
-export function Donut({ value, size = 110, color = 'var(--gold)', label, sub }) {
+export function Donut({ value, size = 104, color = 'var(--gold)', label, sub }) {
   const r = 42;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(100, value || 0));
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
       <svg width={size} height={size} viewBox="0 0 100 100">
-        <circle cx="50" cy="50" r={r} fill="none" stroke="var(--bg-2)" strokeWidth="10" />
-        <circle cx="50" cy="50" r={r} fill="none" stroke={color} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(v / 100) * c} ${c}`} transform="rotate(-90 50 50)" style={{ transition: 'stroke-dasharray 0.8s ease' }} />
-        <text x="50" y="55" textAnchor="middle" fontSize="18" fontWeight="700" fill="var(--text)" fontFamily="JetBrains Mono">{value == null ? '–' : `${v.toFixed(1)}`}</text>
+        <circle cx="50" cy="50" r={r} fill="none" stroke="var(--bg-2)" strokeWidth="8" />
+        <circle cx="50" cy="50" r={r} fill="none" stroke={color} strokeWidth="8" strokeLinecap={v ? 'round' : 'butt'} strokeDasharray={`${(v / 100) * c} ${c}`} transform="rotate(-90 50 50)" style={{ transition: 'stroke-dasharray 0.8s ease' }} />
+        <text x="50" y="55" textAnchor="middle" fontSize="18" fontWeight="700" fill="var(--text)">{value == null ? '–' : v.toFixed(1).replace('.', ',')}</text>
       </svg>
       {label && <div className="small" style={{ fontWeight: 600 }}>{label}</div>}
       {sub && <div className="tiny faint">{sub}</div>}
@@ -264,7 +281,7 @@ export function ConfirmHost() {
   const close = (v) => { confirmState = null; confirmSubs.forEach((f) => f()); st.resolve(v); };
   return (
     <Modal onClose={() => close(false)}>
-      <p style={{ marginBottom: 16 }}>{st.text}</p>
+      <p className="modal-text">{st.text}</p>
       <div className="row" style={{ justifyContent: 'flex-end' }}>
         <button className="btn" onClick={() => close(false)}>Abbrechen</button>
         <button className="btn primary" onClick={() => close(true)}>{st.okLabel}</button>

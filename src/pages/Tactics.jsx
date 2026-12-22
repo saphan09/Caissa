@@ -1,59 +1,50 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
+import { Lightbulb, Eye, ArrowRight, Heart, Search, RotateCcw } from 'lucide-react';
 import Board from '../components/Board.jsx';
-import { LineChart, HBars, toast } from '../components/ui.jsx';
-import { progress, useStore, bumpActivity } from '../lib/store.js';
+import { LineChart, HBars, navigate } from '../components/ui.jsx';
+import { Stage, Segments, Section, Figure, Empty } from '../components/layout.jsx';
+import { progress, useStore, bumpActivity, tacticsToday } from '../lib/store.js';
 import { uciToObj, THEME_DE } from '../lib/chessutil.js';
-import { fmtSan, fmtLine } from '../lib/notation.js';
+import { fmtLine } from '../lib/notation.js';
 import { soundForMove, playSound } from '../lib/sound.js';
-import { navigate } from '../components/ui.jsx';
-import PUZZLES from '../data/puzzles.json';
+import { pickPuzzle, nextRating, puzzleById, themeCount, TACTIC_THEMES, PUZZLE_COUNT } from '../lib/puzzles.js';
 
-export const TACTIC_THEMES = ['fork', 'pin', 'skewer', 'doubleAttack', 'discoveredAttack', 'mate', 'sacrifice', 'intermezzo', 'defense', 'hangingPiece', 'advantage'];
+const RUSH_MS = 180000;
+const newRush = () => ({ score: 0, lives: 3, end: Date.now() + RUSH_MS });
 
-function themeCount(t) { return PUZZLES.filter((p) => p.themes.includes(t)).length; }
-
-export function pickPuzzle(rating, theme, seen = {}, exclude) {
-  let pool = theme ? PUZZLES.filter((p) => p.themes.includes(theme)) : PUZZLES;
-  if (!pool.length) pool = PUZZLES;
-  const fresh = pool.filter((p) => !seen[p.id] && p.id !== exclude);
-  const candidates = (fresh.length ? fresh : pool.filter((p) => p.id !== exclude)).slice();
-  candidates.sort((a, b) => Math.abs(a.rating - rating) - Math.abs(b.rating - rating));
-  const top = candidates.slice(0, 8);
-  return top[Math.floor(Math.random() * top.length)] || PUZZLES[0];
-}
-
-function updateRating(t, puzzle, ok) {
-  const n = t.solved + t.failed;
-  const k = n < 15 ? 48 : n < 50 ? 32 : 20;
-  const exp = 1 / (1 + 10 ** ((puzzle.rating - t.rating) / 400));
-  return Math.max(400, Math.min(3000, t.rating + k * ((ok ? 1 : 0) - exp)));
-}
-
-export default function Tactics({ theme: themeParam, startMode }) {
+export default function Tactics({ theme: themeParam, startMode, puzzleId }) {
   const prog = useStore(progress);
   const t = prog.tactics;
   const [theme, setTheme] = useState(themeParam || null);
-  const [mode, setMode] = useState(startMode === 'rush' ? 'rush' : 'adaptive'); // adaptive | rush
-  const [puzzle, setPuzzle] = useState(() => (startMode === 'rush' ? pickPuzzle(800, null, {}) : pickPuzzle(t.rating, themeParam, t.seen)));
-  const [rush, setRush] = useState(() => (startMode === 'rush' ? { score: 0, lives: 3, end: Date.now() + 180000 } : null)); // {score, lives, end}
+  const [rush, setRush] = useState(() => (startMode === 'rush' ? newRush() : null)); // {score, lives, end}
+  const [puzzle, setPuzzle] = useState(() => (startMode === 'rush' ? pickPuzzle(800, null) : puzzleById(puzzleId) || pickPuzzle(t.rating, themeParam, t.seen)));
+  const [round, setRound] = useState(0); // new key per puzzle, so a result never restarts the board
+  const [timeUp, setTimeUp] = useState(false);
 
-  useEffect(() => { if (themeParam) { setTheme(themeParam); setPuzzle(pickPuzzle(t.rating, themeParam, t.seen)); } }, [themeParam]);
+  useEffect(() => { if (themeParam && themeParam !== theme) choose(themeParam); }, [themeParam]);
+  useEffect(() => {
+    setTimeUp(false);
+    if (!rush) return undefined;
+    const id = setTimeout(() => setTimeUp(true), rush.end - Date.now());
+    return () => clearTimeout(id);
+  }, [rush?.end]);
 
-  const recent = t.history.slice(-10);
-  const today = prog.activity[new Date().toISOString().slice(0, 10)] || 0;
-  const themeStats = Object.entries(t.themeStats).map(([k, v]) => ({ label: THEME_DE[k] || k, value: Math.round((v.ok / v.n) * 100), n: v.n })).filter((x) => x.n >= 2).sort((a, b) => a.value - b.value);
-
-  function next(excludeId) {
-    const r = rush ? 800 + rush.score * 90 : progress.get().tactics.rating;
-    setPuzzle(pickPuzzle(r, theme, progress.get().tactics.seen, excludeId));
+  function show(p) { setPuzzle(p); setRound((r) => r + 1); }
+  function next() {
+    const score = rushRef.current ? 800 + rushRef.current.score * 90 : null;
+    const now = progress.get().tactics;
+    show(pickPuzzle(score ?? now.rating, rushRef.current ? null : theme, now.seen, puzzle.id));
   }
+  function choose(th) { setTheme(th); show(pickPuzzle(t.rating, th, t.seen, puzzle.id)); }
+  function startRush() { setTheme(null); setRush(newRush()); show(pickPuzzle(800, null, {}, puzzle.id)); }
+  const rushRef = useRef(rush);
+  rushRef.current = rush;
 
-  function onResult(ok, timeMs, firstTry) {
-    if (!firstTry) return;
+  function onResult(ok, timeMs) {
     progress.set((s) => {
       const tt = s.tactics;
-      const rating = rush ? tt.rating : updateRating(tt, puzzle, ok);
+      const rating = rush ? tt.rating : nextRating(tt, puzzle, ok);
       const ts = { ...tt.themeStats };
       for (const th of puzzle.themes) { const v = ts[th] || { n: 0, ok: 0 }; ts[th] = { n: v.n + 1, ok: v.ok + (ok ? 1 : 0) }; }
       const streak = ok ? tt.streak + 1 : 0;
@@ -72,75 +63,56 @@ export default function Tactics({ theme: themeParam, startMode }) {
       };
     });
     bumpActivity(1);
-    if (rush) {
-      setRush((r) => ({ ...r, score: r.score + (ok ? 1 : 0), lives: r.lives - (ok ? 0 : 1) }));
-    }
+    if (rush) setRush((r) => r && { ...r, score: r.score + (ok ? 1 : 0), lives: r.lives - (ok ? 0 : 1) });
   }
 
-  const rushOver = rush && (rush.lives <= 0 || Date.now() > rush.end);
+  if (rush && (rush.lives <= 0 || timeUp)) {
+    return (
+      <Empty piece="wN" title={`${rush.score} ${rush.score === 1 ? 'Aufgabe' : 'Aufgaben'} im Rush gelöst`}>
+        <p>{rush.lives <= 0 ? 'Drei Fehler, die Runde ist vorbei.' : 'Die drei Minuten sind um.'}</p>
+        <div className="row" style={{ justifyContent: 'center', marginTop: 18 }}>
+          <button className="btn primary" onClick={startRush}><RotateCcw size={18} /> Noch einmal</button>
+          <button className="btn" onClick={() => { setRush(null); rushRef.current = null; next(); }}>Zum normalen Training</button>
+        </div>
+      </Empty>
+    );
+  }
+
+  const today = tacticsToday(t);
+  const recent = t.history.slice(-10);
+  const themeStats = Object.entries(t.themeStats).filter(([k, v]) => TACTIC_THEMES.includes(k) && v.n >= 2).map(([k, v]) => ({ label: THEME_DE[k] || k, value: Math.round((v.ok / v.n) * 100) })).sort((a, b) => a.value - b.value);
 
   return (
-    <div className="board-layout">
-      <div className="board-col">
-        {rushOver ? (
-          <div className="card empty" style={{ width: 'min(720px, 100%)' }}>
-            <div className="big">⚡</div>
-            <h2>Puzzle Rush beendet: {rush.score} gelöst</h2>
-            <div className="row" style={{ justifyContent: 'center' }}>
-              <button className="btn primary" onClick={() => { setRush({ score: 0, lives: 3, end: Date.now() + 180000 }); next(); }}>↻ Noch einmal</button>
-              <button className="btn" onClick={() => { setRush(null); setMode('adaptive'); next(); }}>Zurück zum Training</button>
+    <PuzzleBoard key={round} puzzle={puzzle} onResult={onResult} onNext={next} rush={rush}>
+      <Segments label="Modus" items={[['normal', 'Training'], ['rush', 'Rush 3 min']]} value={rush ? 'rush' : 'normal'} onChange={(m) => { if (m === 'rush') { if (!rush) startRush(); } else if (rush) { setRush(null); rushRef.current = null; next(); } }} />
+      {!rush && (
+        <>
+          <div className="card"><div className="figures">
+            <Figure value={Math.round(t.rating)} label="Rating" />
+            <Figure value={`${today}/${prog.dailyGoal}`} label="Heute" />
+            <Figure value={t.streak} label="Serie" />
+          </div></div>
+          <Section title="Motiv">
+            <div className="motifs">
+              <button className={`motif ${!theme ? 'active' : ''}`} onClick={() => choose(null)}><strong>Gemischt</strong><span>{PUZZLE_COUNT} Aufgaben</span></button>
+              {TACTIC_THEMES.filter(themeCount).map((th) => (
+                <button key={th} className={`motif ${theme === th ? 'active' : ''}`} onClick={() => choose(th)}><strong>{THEME_DE[th]}</strong><span>{themeCount(th)} Aufgaben</span></button>
+              ))}
             </div>
-          </div>
-        ) : (
-          <PuzzleBoard key={puzzle.id + (rush ? rush.score + rush.lives : '')} puzzle={puzzle} onResult={onResult} onNext={() => next(puzzle.id)} rush={!!rush} />
-        )}
-      </div>
-      <div className="stack-16">
-        <div className="card stack">
-          <div className="row between">
-            <h3 style={{ margin: 0 }}>Taktiktraining</h3>
-            <div className="tabs">
-              <button className={`tab ${mode === 'adaptive' ? 'active' : ''}`} onClick={() => { setMode('adaptive'); setRush(null); }}>Adaptiv</button>
-              <button className={`tab ${mode === 'rush' ? 'active' : ''}`} onClick={() => { setMode('rush'); setRush({ score: 0, lives: 3, end: Date.now() + 180000 }); setTheme(null); setPuzzle(pickPuzzle(800, null, {})); }}>Rush 3 min</button>
-            </div>
-          </div>
-          {rush ? <RushBar rush={rush} /> : (
-            <div className="grid g3" style={{ gap: 12 }}>
-              <div className="stat"><div className="stat-value gold">{Math.round(t.rating)}</div><div className="stat-label">Taktik-Rating</div></div>
-              <div className="stat"><div className="stat-value">{Math.min(today, prog.dailyGoal)}/{prog.dailyGoal}</div><div className="stat-label">Tagesziel</div></div>
-              <div className="stat"><div className="stat-value">{t.streak}</div><div className="stat-label">Serie</div></div>
-            </div>
+          </Section>
+          {recent.length > 0 && (
+            <Section title="Dein Verlauf">
+              <div className="card stack">
+                <div className="muted small">Letzte {recent.length} Aufgaben: {recent.filter((h) => h.ok).length} auf Anhieb gelöst</div>
+                <div className="bar3">{recent.map((h, i) => <div key={i} style={{ flex: 1, background: h.ok ? 'var(--good)' : 'var(--bad)' }} />)}</div>
+                {t.history.length > 1 && <LineChart points={t.history.slice(-40).map((h) => ({ y: h.rating }))} height={170} yLabel="Taktik-Rating" />}
+              </div>
+            </Section>
           )}
-        </div>
-        {!rush && (
-          <div className="card stack">
-            <strong className="small">Taktikmotiv wählen</strong>
-            <div className="row">
-              <button className={`btn sm ${!theme ? 'active' : ''}`} onClick={() => { setTheme(null); navigate('/taktik'); }}>Gemischt</button>
-              {TACTIC_THEMES.map((th) => {
-                const n = themeCount(th);
-                return <button key={th} disabled={!n} className={`btn sm ${theme === th ? 'active' : ''}`} onClick={() => { setTheme(th); setPuzzle(pickPuzzle(t.rating, th, t.seen)); }}>{THEME_DE[th]} <span className="faint tiny">{n}</span></button>;
-              })}
-            </div>
-            <div className="tiny faint">{PUZZLES.length} Aufgaben, mit Stockfish erzeugt und auf eindeutige Lösungen geprüft. Die Schwierigkeit passt sich deinem Rating an.</div>
-          </div>
-        )}
-        <div className="card stack">
-          <strong className="small">Genauigkeit der letzten 10 Aufgaben</strong>
-          <div className="row" style={{ gap: 4 }}>
-            {recent.map((h, i) => <div key={i} title={`${h.ok ? 'gelöst' : 'verfehlt'} · ${Math.round(h.time / 1000)} s`} style={{ flex: 1, height: 28, borderRadius: 6, background: h.ok ? 'var(--good)' : 'var(--bad)', opacity: 0.85 }} />)}
-            {!recent.length && <span className="small muted">Noch keine Aufgaben gelöst.</span>}
-          </div>
-          {t.history.length > 1 && <LineChart points={t.history.slice(-40).map((h) => ({ y: h.rating }))} height={100} color="var(--cyan)" />}
-        </div>
-        {themeStats.length > 0 && (
-          <div className="card stack">
-            <strong className="small">Erfolgsquote nach Motiv</strong>
-            <HBars items={themeStats.slice(0, 6)} max={100} format={(v) => `${v}%`} color="var(--gold)" />
-          </div>
-        )}
-      </div>
-    </div>
+          {themeStats.length > 0 && <Section title="Erfolgsquote nach Motiv"><div className="card"><HBars items={themeStats.slice(0, 6)} max={100} format={(v) => `${v} %`} /></div></Section>}
+        </>
+      )}
+    </PuzzleBoard>
   );
 }
 
@@ -149,15 +121,15 @@ function RushBar({ rush }) {
   useEffect(() => { const i = setInterval(() => force((x) => x + 1), 250); return () => clearInterval(i); }, []);
   const left = Math.max(0, rush.end - Date.now());
   return (
-    <div className="row between">
-      <div className="stat"><div className="stat-value gold">{rush.score}</div><div className="stat-label">gelöst</div></div>
-      <div className="stat"><div className="stat-value">{'❤'.repeat(Math.max(0, rush.lives))}{'♡'.repeat(Math.max(0, 3 - rush.lives))}</div><div className="stat-label">Leben</div></div>
-      <div className="stat"><div className="stat-value mono">{Math.floor(left / 60000)}:{String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}</div><div className="stat-label">Zeit</div></div>
+    <div className="player-bar">
+      <strong>{rush.score} gelöst</strong>
+      <span className="row" style={{ gap: 3 }} aria-label={`${rush.lives} Leben`}>{[0, 1, 2].map((i) => <Heart key={i} size={18} fill={i < rush.lives ? 'var(--bad)' : 'none'} color="var(--bad)" />)}</span>
+      <span className={`clock ${left < 20000 ? 'low' : ''}`}>{Math.floor(left / 60000)}:{String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}</span>
     </div>
   );
 }
 
-function PuzzleBoard({ puzzle, onResult, onNext, rush }) {
+function PuzzleBoard({ puzzle, onResult, onNext, rush, children }) {
   const [step, setStep] = useState(0); // number of moves of puzzle.moves already played
   const [status, setStatus] = useState('intro'); // intro | play | wrong | solved | failed
   const [firstTry, setFirstTry] = useState(true);
@@ -181,7 +153,7 @@ function PuzzleBoard({ puzzle, onResult, onNext, rush }) {
   function report(ok) {
     if (reported.current) return;
     reported.current = true;
-    onResult(ok, Date.now() - start.current, true);
+    onResult(ok, Date.now() - start.current);
   }
 
   function onMove(m) {
@@ -221,6 +193,7 @@ function PuzzleBoard({ puzzle, onResult, onNext, rush }) {
   function showSolution() {
     if (firstTry) { report(false); setFirstTry(false); }
     setStatus('failed');
+    setHint(0);
     let s = step;
     const iv = setInterval(() => {
       if (s >= puzzle.moves.length) { clearInterval(iv); return; }
@@ -230,43 +203,51 @@ function PuzzleBoard({ puzzle, onResult, onNext, rush }) {
   }
 
   const expected = puzzle.moves[step];
+  const active = status === 'play' || status === 'wrong';
+  const over = status === 'solved' || status === 'failed';
   const shapes = [];
-  if (status === 'play' || status === 'wrong') {
-    if (hint >= 1 && expected) shapes.push({ orig: expected.slice(0, 2), brush: 'yellow' });
-    if (hint >= 2 && expected) shapes.push({ orig: expected.slice(0, 2), dest: expected.slice(2, 4), brush: 'green' });
+  if (active && expected) {
+    if (hint === 1) shapes.push({ orig: expected.slice(0, 2), brush: 'yellow' });
+    if (hint >= 2) shapes.push({ orig: expected.slice(0, 2), dest: expected.slice(2, 4), brush: 'green' });
   }
   const solutionSan = (() => { const cc = new Chess(puzzle.fen); return puzzle.moves.map((u) => cc.move(uciToObj(u)).san); })();
+  const solution = fmtLine(solutionSan.slice(1), plyOf(puzzle.fen) + 1);
+  const motifs = puzzle.themes.filter((x) => THEME_DE[x]).map((x) => THEME_DE[x]).join(', ');
   const mateTheme = puzzle.themes.find((x) => /^mateIn\d/.test(x));
-  const task = mateTheme ? `${player === 'w' ? 'Weiß' : 'Schwarz'} am Zug – Matt in ${mateTheme.slice(-1)}` : puzzle.themes.includes('defense') ? `${player === 'w' ? 'Weiß' : 'Schwarz'} am Zug – finde die einzige Verteidigung` : `${player === 'w' ? 'Weiß' : 'Schwarz'} am Zug – finde den besten Zug`;
+  const who = player === 'w' ? 'Weiß' : 'Schwarz';
+  const task = mateTheme ? `${who} setzt matt in ${mateTheme.slice(-1)}` : puzzle.themes.includes('defense') ? `${who} am Zug: nur ein Zug hält` : `${who} am Zug: finde den besten Zug`;
+  const say = {
+    intro: ['var(--text-3)', '…', 'Der Gegner zieht'],
+    play: step > 1 ? ['#5a9a45', '✓', 'Richtig. Wie geht es weiter?'] : ['#8a6200', who[0], task],
+    wrong: ['#c8483a', '✕', 'Nicht der beste Zug. Versuch es noch einmal.'],
+    solved: ['#5a9a45', '✓', firstTry ? 'Gelöst!' : 'Gelöst, aber nicht im ersten Versuch'],
+    failed: ['#c8483a', '✕', rush ? 'Leider falsch' : 'So wäre es gegangen'],
+  }[status];
 
   return (
-    <>
-      <div className="player-bar" style={{ justifyContent: 'space-between' }}>
-        <strong>{task}</strong>
-        <span className="badge">Aufgabe {puzzle.id} · {puzzle.rating}</span>
-      </div>
-      <Board fen={fen} orientation={orientation} lastMove={last} onMove={onMove} movable={status === 'play' || status === 'wrong' ? orientation : 'none'} shapes={shapes} />
-      <div className="card tight stack">
-        {status === 'intro' && <div className="small muted">Der Gegner zieht …</div>}
-        {status === 'play' && <div className="small">Dein Zug. {step > 1 ? 'Richtig – weiter so!' : ''}</div>}
-        {status === 'wrong' && <div className="notice bad small">Das ist nicht der beste Zug. Versuche es erneut (das Rating ist bereits gewertet).</div>}
-        {status === 'solved' && (
-          <div className="notice good small">
-            <strong>Gelöst! </strong>{firstTry ? '' : '(nicht im ersten Versuch) '}Lösung: {fmtLine(solutionSan.slice(1), plyOf(puzzle.fen) + 1)}
-            <div className="tiny" style={{ marginTop: 4 }}>Motiv: {puzzle.themes.map((x) => THEME_DE[x] || x).join(', ')}</div>
-          </div>
-        )}
-        {status === 'failed' && <div className="notice bad small">Lösung: {fmtLine(solutionSan.slice(1), plyOf(puzzle.fen) + 1)} · Motiv: {puzzle.themes.map((x) => THEME_DE[x] || x).join(', ')}</div>}
-        {!rush && (
-          <div className="row">
-            {(status === 'play' || status === 'wrong') && <button className="btn sm" onClick={() => { setHint(hint + 1); if (firstTry && hint >= 1) { report(false); setFirstTry(false); } }}>💡 Tipp {hint >= 1 ? '(Pfeil)' : ''}</button>}
-            {(status === 'play' || status === 'wrong') && <button className="btn sm" onClick={showSolution}>Lösung zeigen</button>}
-            {(status === 'solved' || status === 'failed') && <button className="btn sm primary" onClick={onNext}>Nächste Aufgabe →</button>}
-            {(status === 'solved' || status === 'failed') && <button className="btn sm" onClick={() => navigate(`/analyse?fen=${encodeURIComponent(new Chess(puzzle.fen).move(uciToObj(puzzle.moves[0])).after)}`)}>⌕ Analysieren</button>}
-          </div>
-        )}
-      </div>
-    </>
+    <Stage
+      dock
+      bars={rush ? 104 : 60}
+      board={<>
+        {rush && <RushBar rush={rush} />}
+        <div className="verdict" role="status"><span className="verdict-icon" style={{ background: say[0] }}>{say[1]}</span><strong>{say[2]}</strong><span className="verdict-eval" title="Schwierigkeit">{puzzle.rating}</span></div>
+        <Board fen={fen} orientation={orientation} lastMove={last} onMove={onMove} movable={active ? orientation : 'none'} shapes={shapes} />
+      </>}
+      controls={rush ? null : over ? (
+        <>
+          <button className="btn" onClick={() => navigate(`/analyse?fen=${encodeURIComponent(new Chess(puzzle.fen).move(uciToObj(puzzle.moves[0])).after)}`)}><Search size={19} /> Analysieren</button>
+          <button className="btn primary" onClick={onNext}>Nächste Aufgabe <ArrowRight size={20} /></button>
+        </>
+      ) : (
+        <>
+          <button className="btn" disabled={!active || hint >= 2} onClick={() => { setHint(hint + 1); if (firstTry && hint >= 1) { report(false); setFirstTry(false); } }}><Lightbulb size={19} /> {hint ? 'Zug zeigen' : 'Tipp'}</button>
+          <button className="btn" disabled={!active} onClick={showSolution}><Eye size={19} /> Lösung zeigen</button>
+        </>
+      )}
+    >
+      {over && !rush && <div className={`notice ${status === 'solved' ? 'good' : 'bad'}`}><strong>Lösung: {solution}</strong>{motifs && <div>Motiv: {motifs}</div>}</div>}
+      {children}
+    </Stage>
   );
 }
 

@@ -67,7 +67,7 @@ cg-board square.hint-from { background-color: rgba(56, 189, 248, 0.4); }
 .board-mahogany { --coord-on-light: #7a2f14; --coord-on-dark: #f2e4c6; }
 .board-neon { --coord-on-light: #67e8f9; --coord-on-dark: #f0abfc; }
 
-.cg-wrap coords { font-family: 'Inter', system-ui, sans-serif; font-weight: 700; opacity: 1; }
+.cg-wrap coords { font-family: var(--font); font-weight: 700; opacity: 1; }
 .cg-wrap coords.files { text-transform: none; }
 .cg-wrap coords coord { flex: 1 1 0; min-width: 0; min-height: 0; line-height: 1; transform: none; }
 
@@ -107,7 +107,7 @@ cg-board square.hint-from { background-color: rgba(56, 189, 248, 0.4); }
 
 /* All boards: coordinates sit on the frame around the board (a–h below, 1–8 on the left),
    each label centred on its file/rank, like a tournament board. */
-.board-shell:not(.mini) .cg-wrap coords { font-size: clamp(9px, 2.6cqw, 13px); font-family: 'Inter', system-ui, sans-serif; font-weight: 700; opacity: 1; }
+.board-shell:not(.mini) .cg-wrap coords { font-size: clamp(9px, 2.6cqw, 13px); font-family: var(--font); font-weight: 700; opacity: 1; }
 .board-shell:not(.mini) .cg-wrap coords coord { color: #efe3d3 !important; display: flex; align-items: center; justify-content: center; text-shadow: 0 1px 1px rgba(0,0,0,.45); transform: none; padding: 0; }
 .board-shell:not(.mini) .cg-wrap coords.files coord { text-transform: none; }
 .board-shell:not(.mini) .cg-wrap coords.ranks { left: -17px; top: 0; width: 14px; height: 100%; flex-flow: column-reverse; align-items: stretch; z-index: 1; }
